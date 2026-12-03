@@ -1,0 +1,106 @@
+empresa,localidade,pais,ano,periodo,retirada_agua_ml,eletricidade_mwh,retirada_l_por_kwh_total,baixa_confianca,t_media_c,umidade_rel_media,tw_medio_c,tw_p95_c,tw_mes_mais_quente_c,pct_horas_tw_acima_20,dias_tmax_32
+Microsoft,Busan,South Korea,2025,FY jul–jun,7.0,196701.0,0.036,False,16.123,67.321,12.649,26.895,27.576,30.4,30
+Microsoft,Jakarta,Indonesia,2025,FY jul–jun,84.0,22172.0,3.789,True,27.729,79.693,24.8,26.343,26.648,100.0,119
+Microsoft,Kuala Lumpur,Malaysia,2025,FY jul–jun,23.0,19971.0,1.152,True,27.639,83.935,25.326,27.247,27.889,100.0,196
+Microsoft,Melbourne,Australia,2025,FY jul–jun,9.0,12821.0,0.702,True,15.972,70.001,12.191,19.411,18.98,3.493,31
+Microsoft,Singapore,Singapore,2025,FY jul–jun,423.0,338845.0,1.248,False,27.235,84.247,25.033,26.688,26.88,100.0,12
+Microsoft,Sydney,Australia,2025,FY jul–jun,8.0,7704.0,1.038,True,18.181,72.121,14.622,21.687,21.296,14.669,19
+Microsoft,Taipei,Taiwan,2025,FY jul–jun,4.0,81671.0,0.049,False,23.838,80.89,21.281,28.128,28.668,61.347,116
+Microsoft,Copenhagen,Denmark,2025,FY jul–jun,3.0,29964.0,0.1,True,9.82,80.826,7.729,16.594,16.77,0.137,0
+Microsoft,Dublin,Ireland,2025,FY jul–jun,18.0,1308581.0,0.014,False,11.367,82.823,9.495,15.796,15.668,0.0,0
+Microsoft,Gävle – Sandviken,Sweden,2025,FY jul–jun,14.0,704549.0,0.02,False,7.59,74.829,5.002,15.763,16.049,0.0,0
+Microsoft,Hollands Kroon,Netherlands,2025,FY jul–jun,46.0,1291170.0,0.036,False,11.404,81.068,9.324,17.785,17.828,1.084,0
+Microsoft,Madrid,Spain,2025,FY jul–jun,15.0,22588.0,0.664,True,15.604,61.438,10.424,19.442,20.245,2.991,71
+Microsoft,Malmo,Sweden,2025,FY jul–jun,1.0,41681.0,0.024,True,10.071,80.306,7.92,16.708,16.737,0.114,0
+Microsoft,Milan,Italy,2025,FY jul–jun,6.0,46989.0,0.128,True,15.277,75.357,12.254,24.34,25.478,21.107,52
+Microsoft,Vienna,Austria,2025,FY jul–jun,4.0,13849.0,0.289,True,12.141,70.251,8.658,20.328,21.051,5.879,29
+Microsoft,Warsaw,Poland,2025,FY jul–jun,2.0,82613.0,0.024,False,10.423,74.021,7.446,18.345,18.674,2.066,5
+Microsoft,Ashburn (VA),United States,2025,FY jul–jun,239.0,828925.0,0.288,False,14.404,65.747,10.591,23.883,23.603,20.183,35
+Microsoft,Atlanta (GA),United States,2025,FY jul–jun,19.0,11718.0,1.621,True,17.109,70.096,13.549,23.853,24.73,27.74,31
+Microsoft,Boydton (VA),United States,2025,FY jul–jun,362.0,3113847.0,0.116,False,16.076,68.937,12.522,24.377,24.828,26.53,30
+Microsoft,Cheyenne (WY),United States,2025,FY jul–jun,188.0,1091460.0,0.172,False,9.493,48.292,3.9,15.324,16.407,0.0,16
+Microsoft,Chicago (IL),United States,2025,FY jul–jun,204.0,369328.0,0.552,False,10.397,69.579,7.329,21.495,20.552,9.11,1
+Microsoft,Des Moines (IA),United States,2025,FY jul–jun,264.0,2152335.0,0.123,False,11.614,67.343,8.094,23.087,22.699,14.463,22
+Microsoft,East Wenatchee (WA),United States,2025,FY jul–jun,51.0,299727.0,0.17,False,12.788,64.85,8.19,18.86,19.352,1.895,47
+Microsoft,Manassas (VA),United States,2025,FY jul–jun,11.0,39968.0,0.275,True,14.548,66.185,10.77,24.028,23.714,20.822,35
+Microsoft,Phoenix (AZ),United States,2025,FY jul–jun,981.0,954206.0,1.028,False,24.766,26.378,12.772,23.749,24.438,18.425,182
+Microsoft,Queretaro,Mexico,2025,FY jul–jun,19.0,6362.0,2.986,True,20.494,58.488,14.559,19.507,20.09,2.74,50
+Microsoft,Quincy (WA),United States,2025,FY jul–jun,1292.0,1381569.0,0.935,False,12.397,57.359,6.818,17.302,17.957,0.422,54
+Microsoft,San Antonio (TX),United States,2025,FY jul–jun,420.0,1440710.0,0.292,False,22.194,66.374,17.593,25.531,25.867,49.178,146
+Meta,Altoona (IA),United States,2020,Ano-calendário,151.0,980000.0,0.154,False,10.509,69.587,7.174,22.735,23.775,14.196,16
+Meta,Altoona (IA),United States,2021,Ano-calendário,140.0,950705.0,0.147,False,11.243,67.633,7.674,22.506,22.572,15.091,22
+Meta,Altoona (IA),United States,2022,Ano-calendário,199.0,1043606.0,0.191,False,9.68,67.317,6.273,22.761,23.035,14.532,17
+Meta,Altoona (IA),United States,2023,Ano-calendário,173.0,1243306.0,0.139,False,11.579,67.537,7.95,22.111,22.396,11.849,19
+Meta,Altoona (IA),United States,2024,Ano-calendário,242.0,1585392.0,0.153,False,11.722,69.898,8.37,22.58,22.392,13.024,14
+Meta,Clonee (Ireland),Ireland,2020,Ano-calendário,615.0,487000.0,1.263,False,10.383,81.195,8.374,15.442,15.319,0.0,0
+Meta,Clonee (Ireland),Ireland,2021,Ano-calendário,928.0,634648.0,1.462,False,10.592,82.195,8.674,15.978,16.723,0.126,0
+Meta,Clonee (Ireland),Ireland,2022,Ano-calendário,839.0,668290.0,1.255,False,10.922,80.009,8.742,15.6,15.907,0.046,0
+Meta,Clonee (Ireland),Ireland,2023,Ano-calendário,659.0,953837.0,0.691,False,11.26,81.878,9.284,16.092,15.652,0.217,0
+Meta,Clonee (Ireland),Ireland,2024,Ano-calendário,571.0,1076961.0,0.53,False,10.787,81.955,8.835,14.855,15.051,0.0,0
+Meta,DeKalb (IL),United States,2021,Ano-calendário,0.0,4724.0,0.0,True,11.125,66.949,7.486,22.248,22.068,13.185,20
+Meta,DeKalb (IL),United States,2022,Ano-calendário,30.0,16934.0,1.772,True,9.857,67.767,6.523,21.811,21.425,10.377,10
+Meta,DeKalb (IL),United States,2023,Ano-calendário,55.0,138965.0,0.396,False,11.224,68.978,7.79,20.924,21.197,7.671,9
+Meta,DeKalb (IL),United States,2024,Ano-calendário,105.0,372339.0,0.282,False,11.576,69.378,8.2,21.906,21.233,10.508,7
+Meta,Eagle Mountain (UT),United States,2021,Ano-calendário,58.0,229946.0,0.252,False,12.319,54.382,6.333,17.929,19.333,0.457,74
+Meta,Eagle Mountain (UT),United States,2022,Ano-calendário,89.0,504049.0,0.177,False,11.959,53.132,5.877,18.489,19.014,0.685,75
+Meta,Eagle Mountain (UT),United States,2023,Ano-calendário,87.0,787740.0,0.11,False,11.215,58.86,6.034,18.061,18.861,0.331,48
+Meta,Eagle Mountain (UT),United States,2024,Ano-calendário,133.0,1115619.0,0.119,False,12.968,53.904,6.922,17.693,17.74,0.125,74
+Meta,Forest City (NC),United States,2020,Ano-calendário,68.0,595000.0,0.114,False,16.427,70.356,12.896,23.441,24.176,25.82,41
+Meta,Forest City (NC),United States,2021,Ano-calendário,64.0,580842.0,0.11,False,16.343,67.833,12.481,23.077,23.54,23.927,32
+Meta,Forest City (NC),United States,2022,Ano-calendário,63.0,492786.0,0.128,False,16.044,66.656,12.101,23.282,24.395,24.007,44
+Meta,Forest City (NC),United States,2023,Ano-calendário,55.0,507068.0,0.108,False,16.439,68.365,12.668,23.152,23.81,19.418,28
+Meta,Forest City (NC),United States,2024,Ano-calendário,16.0,535555.0,0.03,False,16.306,70.51,12.811,23.386,24.175,23.691,32
+Meta,Fort Worth (TX),United States,2020,Ano-calendário,300.0,941000.0,0.319,False,19.208,66.747,14.885,25.432,26.819,33.607,87
+Meta,Fort Worth (TX),United States,2021,Ano-calendário,254.0,1014447.0,0.25,False,19.184,64.622,14.645,24.833,25.18,33.881,81
+Meta,Fort Worth (TX),United States,2022,Ano-calendário,346.0,959419.0,0.361,False,19.645,57.213,13.924,24.337,24.769,36.564,116
+Meta,Fort Worth (TX),United States,2023,Ano-calendário,404.0,1029570.0,0.392,False,20.387,60.486,14.958,25.1,25.225,36.176,115
+Meta,Fort Worth (TX),United States,2024,Ano-calendário,311.0,1109004.0,0.28,False,20.149,65.148,15.531,24.942,25.207,39.117,105
+Meta,Gallatin (TN),United States,2021,Ano-calendário,0.0,0.0,,True,16.078,69.785,12.519,24.035,24.278,27.591,34
+Meta,Gallatin (TN),United States,2022,Ano-calendário,0.0,6264.0,0.0,True,15.987,65.67,11.906,24.581,25.389,25.753,49
+Meta,Gallatin (TN),United States,2023,Ano-calendário,3.0,116520.0,0.026,False,16.923,66.68,12.878,24.01,24.578,22.9,32
+Meta,Gallatin (TN),United States,2024,Ano-calendário,205.0,359730.0,0.57,False,16.583,71.254,13.129,24.363,24.757,26.935,41
+Meta,Henrico (VA),United States,2020,Ano-calendário,42.0,204000.0,0.206,False,16.365,69.081,12.744,24.529,25.463,26.104,49
+Meta,Henrico (VA),United States,2021,Ano-calendário,80.0,515270.0,0.155,False,15.951,67.877,12.197,24.383,24.893,25.228,43
+Meta,Henrico (VA),United States,2022,Ano-calendário,55.0,701003.0,0.078,False,15.723,66.435,11.831,23.941,24.768,23.653,51
+Meta,Henrico (VA),United States,2023,Ano-calendário,42.0,805061.0,0.052,False,16.309,67.735,12.475,23.954,24.833,20.879,32
+Meta,Henrico (VA),United States,2024,Ano-calendário,92.0,948859.0,0.097,False,15.625,71.956,12.389,24.265,25.025,23.497,25
+Meta,Huntsville (AL),United States,2021,Ano-calendário,39.0,85286.0,0.457,False,17.141,71.323,13.695,24.2,24.722,30.468,28
+Meta,Huntsville (AL),United States,2022,Ano-calendário,104.0,368841.0,0.282,False,17.167,66.679,13.123,24.449,25.249,30.183,65
+Meta,Huntsville (AL),United States,2023,Ano-calendário,152.0,614198.0,0.247,False,17.678,69.997,14.029,24.719,25.547,27.18,25
+Meta,Huntsville (AL),United States,2024,Ano-calendário,209.0,865803.0,0.241,False,17.619,70.93,14.033,24.439,24.854,29.668,58
+Meta,Kansas City (MO),United States,2024,Ano-calendário,41.0,22963.0,1.785,True,14.111,66.913,10.287,23.366,23.197,17.782,28
+Meta,Los Lunas (NM),United States,2020,Ano-calendário,140.0,571000.0,0.245,False,16.374,35.344,7.642,17.658,19.062,0.581,101
+Meta,Los Lunas (NM),United States,2021,Ano-calendário,153.0,717932.0,0.213,False,16.096,36.796,8.068,18.973,20.131,1.107,73
+Meta,Los Lunas (NM),United States,2022,Ano-calendário,161.0,929488.0,0.173,False,15.522,40.05,7.899,19.113,19.811,0.959,68
+Meta,Los Lunas (NM),United States,2023,Ano-calendário,283.0,1110100.0,0.255,False,16.194,37.812,7.913,18.328,19.227,0.434,81
+Meta,Los Lunas (NM),United States,2024,Ano-calendário,252.0,1143067.0,0.22,False,16.192,39.621,8.19,18.815,19.357,0.922,87
+Meta,Luleå (Sweden),Sweden,2020,Ano-calendário,49.0,369000.0,0.133,False,5.293,79.01,3.271,15.15,13.974,0.0,0
+Meta,Luleå (Sweden),Sweden,2021,Ano-calendário,39.0,306054.0,0.127,False,3.282,78.652,1.264,15.061,15.85,0.0,0
+Meta,Luleå (Sweden),Sweden,2022,Ano-calendário,25.0,267471.0,0.093,False,3.974,79.414,2.028,15.386,14.746,0.0,0
+Meta,Luleå (Sweden),Sweden,2023,Ano-calendário,50.0,351931.0,0.142,False,3.265,79.883,1.399,15.343,15.667,0.034,0
+Meta,Luleå (Sweden),Sweden,2024,Ano-calendário,29.0,468809.0,0.062,False,3.978,79.828,2.11,16.091,16.002,0.034,0
+Meta,Mesa (AZ),United States,2024,Ano-calendário,57.0,24657.0,2.312,True,24.043,33.974,13.304,23.915,24.3,20.378,175
+Meta,New Albany (OH),United States,2020,Ano-calendário,35.0,270000.0,0.13,False,12.24,69.996,8.969,22.184,23.123,14.253,6
+Meta,New Albany (OH),United States,2021,Ano-calendário,121.0,511414.0,0.237,False,12.428,69.2,9.081,22.102,22.526,15.354,3
+Meta,New Albany (OH),United States,2022,Ano-calendário,87.0,702694.0,0.124,False,11.794,67.127,8.27,21.929,21.923,12.169,6
+Meta,New Albany (OH),United States,2023,Ano-calendário,72.0,793063.0,0.091,False,12.614,68.592,9.16,21.196,21.971,8.779,1
+Meta,New Albany (OH),United States,2024,Ano-calendário,86.0,521217.0,0.165,False,13.041,69.669,9.608,22.074,21.568,11.714,10
+Meta,Odense (Denmark),Denmark,2020,Ano-calendário,360.0,343000.0,1.05,False,10.295,80.017,8.083,16.547,17.071,0.159,0
+Meta,Odense (Denmark),Denmark,2021,Ano-calendário,373.0,500863.0,0.745,False,9.206,82.11,7.28,16.883,17.892,0.674,0
+Meta,Odense (Denmark),Denmark,2022,Ano-calendário,428.0,517718.0,0.827,False,10.016,79.599,7.766,16.779,17.488,0.731,1
+Meta,Odense (Denmark),Denmark,2023,Ano-calendário,371.0,518005.0,0.716,False,9.907,79.598,7.667,16.716,16.534,0.011,0
+Meta,Odense (Denmark),Denmark,2024,Ano-calendário,292.0,569374.0,0.513,False,10.178,82.856,8.269,16.788,16.869,0.41,0
+Meta,Prineville (OR),United States,2020,Ano-calendário,445.0,686000.0,0.649,False,12.008,55.352,6.5,15.972,16.313,0.08,44
+Meta,Prineville (OR),United States,2021,Ano-calendário,354.0,898409.0,0.394,False,12.328,55.761,6.782,17.238,17.284,0.491,60
+Meta,Prineville (OR),United States,2022,Ano-calendário,240.0,982177.0,0.244,False,11.503,57.539,6.218,16.92,17.818,0.251,56
+Meta,Prineville (OR),United States,2023,Ano-calendário,180.0,1375321.0,0.131,False,11.947,58.339,6.897,16.726,17.601,0.126,44
+Meta,Prineville (OR),United States,2024,Ano-calendário,328.0,1728291.0,0.19,False,11.762,61.104,6.888,16.483,17.367,0.512,44
+Meta,Sarpy (NE),United States,2020,Ano-calendário,108.0,519000.0,0.208,False,11.688,67.796,8.12,23.587,24.089,16.985,30
+Meta,Sarpy (NE),United States,2021,Ano-calendário,106.0,736810.0,0.144,False,12.369,66.314,8.566,23.191,23.561,17.477,36
+Meta,Sarpy (NE),United States,2022,Ano-calendário,101.0,1007635.0,0.1,False,11.331,61.276,7.285,23.436,23.778,17.215,41
+Meta,Sarpy (NE),United States,2023,Ano-calendário,123.0,1148091.0,0.107,False,12.646,65.105,8.658,22.927,23.521,14.578,32
+Meta,Sarpy (NE),United States,2024,Ano-calendário,142.0,1258239.0,0.113,False,12.73,66.545,8.914,23.247,23.15,14.561,28
+Meta,Stanton Springs (GA),United States,2021,Ano-calendário,105.0,215279.0,0.488,False,17.842,70.27,14.178,24.012,24.566,30.263,33
+Meta,Stanton Springs (GA),United States,2022,Ano-calendário,77.0,636266.0,0.121,False,17.608,68.542,13.788,24.298,25.281,30.023,40
+Meta,Stanton Springs (GA),United States,2023,Ano-calendário,61.0,968565.0,0.063,False,17.933,70.317,14.291,24.193,25.189,26.062,39
+Meta,Stanton Springs (GA),United States,2024,Ano-calendário,146.0,1184380.0,0.123,False,17.923,70.371,14.276,24.339,25.255,29.133,51

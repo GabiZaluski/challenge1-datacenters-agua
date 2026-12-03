@@ -82,6 +82,23 @@ python src/etl.py
 python src/etl.py --refresh-cache
 ```
 
+## Componente do data center
+
+O consumo do data center não é uma constante. O projeto usa o **fator sazonal** (água do mês ÷ média móvel de 12 meses) como alvo de um segundo modelo, treinado em dados mensais de The Dalles, Loudoun e instalações da Virgínia (ver `data/processed/dados_consolidados_*.xlsx` e o dicionário em cada arquivo).
+
+Resultados exploratórios:
+- Em The Dalles, o erro médio do fator é de 2,5 a 7,5 pontos percentuais em campus não visto.
+- Em instalações de regime híbrido da Virgínia, a água só sobe acima de cerca de 25 °C de temperatura máxima média do mês (R² 0,87).
+- Em Loudoun, a inclinação por °C é cerca de duas vezes a de The Dalles; a amplitude é tratada como faixa.
+
+## Capacidade da cidade (a definir)
+
+A Ficha Técnica compara a demanda (cidade + data center) com a capacidade de oferta. Para The Dalles, a capacidade vem do Plano Diretor e do WMCP. Para Eldorado do Sul, deve vir do SNIS, da Corsan e das outorgas. **[a confirmar com os mentores]**
+
+## Transferência para Eldorado do Sul
+
+O consumo per capita do Oregon (405 a 1.117 L/hab/dia) é muito maior que o brasileiro (cerca de 150 L/hab/dia). O modelo da cidade transfere a forma sazonal e a sensibilidade ao clima, não o nível.
+
 ---
 
 ## Próximas Etapas do Pipeline

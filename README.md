@@ -84,7 +84,7 @@ python src/etl.py --refresh-cache
 
 ## Componente do data center
 
-O consumo do data center não é uma constante. O projeto usa o **fator sazonal** (água do mês ÷ média móvel de 12 meses) como alvo de um segundo modelo, treinado em dados mensais de The Dalles, Loudoun e instalações da Virgínia (ver `data/processed/dados_consolidados_*.xlsx` e o dicionário em cada arquivo).
+O consumo do data center não é uma constante. O projeto usa o **fator sazonal** (água do mês ÷ média móvel de 12 meses) como alvo de um segundo modelo, treinado em dados mensais de The Dalles, Loudoun e instalações da Virgínia (ver `data/processed/dados_consolidados_data_centers_agua.xlsx` e o dicionário em cada arquivo).
 
 Resultados exploratórios:
 - Em The Dalles, o erro médio do fator é de 2,5 a 7,5 pontos percentuais em campus não visto.

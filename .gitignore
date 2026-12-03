@@ -1,0 +1,17 @@
+# Ambientes virtuais e cache Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Segredos e variáveis de ambiente (nunca versionar)
+.env
+.env.*
+*.pem
+credentials.json
+
+# Sistema operacional e editores
+.DS_Store
+Thumbs.db
+.ipynb_checkpoints/

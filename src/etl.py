@@ -30,6 +30,8 @@ from urllib.parse import quote_plus
 
 import numpy as np
 import openpyxl
+from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.utils import get_column_letter
 import pandas as pd
 import requests
 
@@ -1244,6 +1246,79 @@ def build_data_profile_markdown(
     return "\n".join(lines)
 
 
+def build_raw_owrd_flat_table() -> pd.DataFrame:
+    """Consolida os 13 JSONs brutos de cache_owrd/ numa tabela plana (sem limpeza nem conversão)."""
+    rows: list[dict[str, Any]] = []
+    month_names = [m[0] for m in WY_MONTHS]
+    for city in CITIES:
+        if city.is_the_dalles:
+            continue
+        for rid in city.owrd_report_ids:
+            cache_path = CACHE_OWRD / f"{city.cidade_id}_{rid}.json"
+            if not cache_path.exists():
+                continue
+            records = json.loads(cache_path.read_text(encoding="utf-8"))
+            for rec in records:
+                item: dict[str, Any] = {
+                    "cidade_id": city.cidade_id,
+                    "cidade": city.cidade,
+                    "report_id": rid,
+                    "water_year": int(rec["wy"]),
+                    "unit_original": rec.get("unit", ""),
+                }
+                months_raw = rec.get("months_raw", {})
+                for m_abbr in month_names:
+                    item[m_abbr] = months_raw.get(m_abbr)
+                rows.append(item)
+    cols = ["cidade_id", "cidade", "report_id", "water_year", "unit_original", *month_names]
+    df_raw = pd.DataFrame(rows, columns=cols)
+    return df_raw.sort_values(["cidade_id", "report_id", "water_year"]).reset_index(drop=True)
+
+
+def export_visual_excel(
+    panel_df: pd.DataFrame,
+    excluded_df: pd.DataFrame,
+    wue_df: pd.DataFrame,
+    raw_owrd_df: pd.DataFrame,
+    output_path: Path,
+) -> None:
+    """Exporta um workbook Excel formatado (abas separadas, filtros e cabeçalho congelado)."""
+    clean_df = panel_df[panel_df["linha_limpa_treino"]].reset_index(drop=True)
+    td_df = panel_df[panel_df["cidade_id"] == "the_dalles"].reset_index(drop=True)
+
+    sheets: list[tuple[str, pd.DataFrame]] = [
+        ("Painel_Limpo_8_Cidades", clean_df),
+        ("The_Dalles_Validacao", td_df),
+        ("Auditoria_Excluidas", excluded_df),
+        ("WUE_Benchmarks", wue_df),
+        ("OWRD_Bruto_Original", raw_owrd_df),
+    ]
+
+    header_fill = PatternFill(start_color="1F4E78", end_color="1F4E78", fill_type="solid")
+    header_font = Font(color="FFFFFF", bold=True)
+    header_align = Alignment(horizontal="center", vertical="center")
+
+    with pd.ExcelWriter(output_path, engine="openpyxl") as writer:
+        for sheet_name, df_sheet in sheets:
+            df_sheet.to_excel(writer, sheet_name=sheet_name, index=False)
+            ws = writer.sheets[sheet_name]
+            ws.freeze_panes = "A2"
+            max_col = ws.max_column
+            max_row = ws.max_row
+            ws.auto_filter.ref = f"A1:{get_column_letter(max_col)}{max_row}"
+
+            for col_idx in range(1, max_col + 1):
+                cell = ws.cell(row=1, column=col_idx)
+                cell.fill = header_fill
+                cell.font = header_font
+                cell.alignment = header_align
+
+                col_name = str(df_sheet.columns[col_idx - 1])
+                sample_vals = df_sheet.iloc[:200, col_idx - 1].dropna().astype(str)
+                max_len = max([len(col_name)] + [len(v) for v in sample_vals.tolist()])
+                ws.column_dimensions[get_column_letter(col_idx)].width = min(max(max_len + 3, 10), 36)
+
+
 def run_etl(refresh_cache: bool = False) -> None:
     """Orquestra o pipeline completo da Etapa 1 e salva todos os artefatos."""
     DATA_PROCESSED.mkdir(parents=True, exist_ok=True)
@@ -1276,17 +1351,22 @@ def run_etl(refresh_cache: bool = False) -> None:
     print("[4/5] Aplicando regras de qualidade, auditoria de outliers e separação The Dalles...")
     panel_df, excluded_df = apply_quality_flags_and_split(combined)
     wue_df = extract_wue_benchmarks()
+    raw_owrd_df = build_raw_owrd_flat_table()
 
-    print("[5/5] Salvando CSVs e relatório automático de qualidade...")
+    print("[5/5] Salvando CSVs, planilha Excel de visualização e relatório automático de qualidade...")
     panel_path = DATA_PROCESSED / "panel_cidades.csv"
     excl_path = DATA_PROCESSED / "panel_cidades_auditoria_excluidas.csv"
     wue_path = DATA_PROCESSED / "wue_benchmarks.csv"
+    raw_owrd_csv_path = DATA_RAW / "owrd_bruto_todas_cidades.csv"
+    visual_xlsx_path = DATA_PROCESSED / "painel_visualizacao_excel.xlsx"
     report_reports_path = REPORTS_DIR / "data_profile.md"
     report_processed_path = DATA_PROCESSED / "data_profile.md"
 
     panel_df.to_csv(panel_path, index=False)
     excluded_df.to_csv(excl_path, index=False)
     wue_df.to_csv(wue_path, index=False)
+    raw_owrd_df.to_csv(raw_owrd_csv_path, index=False)
+    export_visual_excel(panel_df, excluded_df, wue_df, raw_owrd_df, visual_xlsx_path)
 
     report_md = build_data_profile_markdown(panel_df, excluded_df, wue_df, v4_serie_anual)
     report_reports_path.write_text(report_md, encoding="utf-8")
@@ -1297,7 +1377,8 @@ def run_etl(refresh_cache: bool = False) -> None:
     print(
         f"ETL concluído: panel_cidades.csv={len(panel_df)} linhas "
         f"(treino_limpo={clean_cnt}, the_dalles={td_cnt}, excluidas={len(excluded_df)}), "
-        f"wue_benchmarks.csv={len(wue_df)} linhas."
+        f"wue_benchmarks.csv={len(wue_df)} linhas, "
+        f"owrd_bruto_todas_cidades.csv={len(raw_owrd_df)} linhas-ano."
     )
 
 

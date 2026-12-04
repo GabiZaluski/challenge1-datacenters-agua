@@ -51,11 +51,13 @@ challenge1-datacenters-agua/
 │   │   ├── dados_projeto_datacenters_agua_v3.xlsx
 │   │   ├── dataset_concatenado_hidrico_bruto_3_empresas_com_benchmarks.xlsx
 │   │   ├── cache_owrd/                               # 13 relatórios brutos OWRD (.json) com unidades originais
+│   │   ├── owrd_bruto_todas_cidades.csv              # Mesmos 13 relatórios OWRD brutos em tabela plana (fácil de ler no GitHub/Excel)
 │   │   ├── cache_noaa/                               # CSV bruto da API NOAA GSOM (1994–2025)
 │   │   └── cache_census/                             # 4 arquivos oficiais do US Census PEP (1994–2025)
 │   └── processed/                                    # Saídas limpas e auditadas prontas para ML
 │       ├── panel_cidades.csv                         # Painel consolidado (2.804 linhas)
 │       ├── panel_cidades_auditoria_excluidas.csv     # Log dos 520 meses descartados + motivo exato
+│       ├── painel_visualizacao_excel.xlsx            # Planilha Excel pronta (5 abas: Limpo, The Dalles, Excluídas, WUE e OWRD Bruto)
 │       ├── wue_benchmarks.csv                        # 35 benchmarks de WUE (aba WUE)
 │       └── data_profile.md                           # Espelho do relatório automático de qualidade
 ├── reports/

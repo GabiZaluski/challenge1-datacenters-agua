@@ -1,0 +1,4 @@
+modelo,mae,rmse,n_teste
+baseline_media_mes,0.6388,0.8796,985
+regressao_linear,0.6067,0.8485,985
+random_forest,0.6367,0.885,985

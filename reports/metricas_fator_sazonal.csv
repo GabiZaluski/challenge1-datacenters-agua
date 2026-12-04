@@ -1,4 +1,4 @@
 modelo,mae,mape,n_teste
 baseline_media,0.24,3.2395,32
-regressao_linear,0.3467,5.9345,32
-random_forest,0.2676,5.0878,32
+regressao_linear,0.3509,5.9241,32
+random_forest,0.2759,5.3791,32

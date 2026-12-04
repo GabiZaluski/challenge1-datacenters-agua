@@ -32,21 +32,21 @@ print("Colunas do D4:", list(df.columns))
 print("Linhas:", len(df))
 
 # Filtrar zeros e valores invalidos
-df = df[df["zeroflag"] == 0]
-df = df[df["waterm3"] > 0]
+df = df[df["zero_flag"] == 0]
+df = df[df["water_m3"] > 0]
 
 # Calcular fator sazonal: agua do mes / media anual da propria instalacao
-annual_mean = df.groupby(["datacenterid", "year"])["waterm3"].mean().rename("media_anual_instalacao")
-df = df.merge(annual_mean, on=["datacenterid", "year"], how="left")
-df["fator_sazonal"] = df["waterm3"] / df["media_anual_instalacao"]
+annual_mean = df.groupby(["datacenter_id", "year"])["water_m3"].mean().rename("media_anual_instalacao")
+df = df.merge(annual_mean, on=["datacenter_id", "year"], how="left")
+df["fator_sazonal"] = df["water_m3"] / df["media_anual_instalacao"]
 df = df.dropna(subset=["fator_sazonal"])
 
 # Features
 df["mes_sin"] = np.sin(2 * np.pi * df["month"] / 12)
 df["mes_cos"] = np.cos(2 * np.pi * df["month"] / 12)
 
-FEATURES = ["temperaturemean", "temperaturemax", "precipitationsum", "hotdays",
-            "mes_sin", "mes_cos", "wueevaporative"]
+FEATURES = ["temperature_mean", "temperature_max", "precipitation_sum", "hot_days",
+            "mes_sin", "mes_cos", "wue_evaporative"]
 TARGET = "fator_sazonal"
 
 df_model = df.dropna(subset=FEATURES + [TARGET])
@@ -88,9 +88,9 @@ imp = pd.DataFrame({"variavel": FEATURES, "importancia": rf.feature_importances_
 # --- 5. Cenarios de tecnologia de resfriamento ---
 # Usar o WUE estimado para simular cenarios
 cenarios = df_model.groupby("month").agg(
-    wue_evap=('wueevaporative', 'mean'),
-    wue_dry=('wuedry', 'mean'),
-    wue_tcd=('wuedtcdry', 'mean'),
+    wue_evap=('wue_evaporative', 'mean'),
+    wue_dry=('wue_dry', 'mean'),
+    wue_tcd=('wue_dtc_dry', 'mean'),
 ).round(4)
 
 # --- 6. Salvar resultados ---

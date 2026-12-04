@@ -2,7 +2,7 @@
 
 > **Pergunta essencial:** *"Dada uma cidade qualquer, ela tem capacidade hídrica para suportar um data center do tamanho e do tipo de resfriamento previstos, sem comprometer o próprio abastecimento?"*
 
-**Equipe:** Alan, Ana, Antonio, Charles, Gabriel e Marla · **Entrega:** 18/12/2026
+**Equipe:** Alan, Antonio, Charles, Gabriel e Marla · **Entrega:** 18/12/2026
 
 ---
 

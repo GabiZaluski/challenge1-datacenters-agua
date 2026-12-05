@@ -122,14 +122,17 @@ A Scala AI City tem 1,8 GW de carga autorizada e 5 GW pedidos até 2033. Como o 
 ```text
 challenge1-datacenters-agua/
 ├── src/
-│   ├── etl.py                    # Etapa 1: OWRD + NOAA + US Census + v4 + WUE
+│   ├── etl.py                    # Etapa 1: OWRD + NOAA + US Census + v4 + WUE (Modelo 1, cidades)
+│   ├── preparar_modelo2.py       # Prepara a tabela do Modelo 2 (data centers): clima padronizado, flags, regimes
 │   ├── train.py                  # Etapa 2 (v4): fator sazonal do data center
 │   └── coleta/                   # Scripts de coleta (clima IEM, água da Virgínia)
 ├── data/
-│   ├── raw/                      # Dados brutos e enriquecidos de entrada (inclui o D4 enriquecido)
+│   ├── raw/                      # Dados brutos e enriquecidos de entrada (inclui o D4 enriquecido e clima_openmeteo/)
 │   └── processed/                # Saídas limpas e consolidados (painéis, Virgínia, Loudoun/Ashburn, WUE)
+│                                 #   panel_datacenters_sazonal.csv = tabela de treino do Modelo 2
 ├── reports/
-│   ├── data_profile.md           # Qualidade, nulos e reconciliação do ETL
+│   ├── data_profile.md           # Qualidade, nulos e reconciliação do ETL (cidades)
+│   ├── data_profile_dc.md        # Qualidade da tabela do Modelo 2 (data centers)
 │   ├── metricas_fator_sazonal_v4.csv
 │   ├── importancia_variaveis_v4.csv
 │   ├── cenarios_resfriamento_v4.csv
@@ -148,6 +151,7 @@ pip install -r requirements.txt
 
 python src/etl.py                 # Etapa 1 (usa o cache em data/raw/cache_*)
 python src/etl.py --refresh-cache # Opcional: baixa de novo OWRD, NOAA e Census
+python src/preparar_modelo2.py    # Monta data/processed/panel_datacenters_sazonal.csv + reports/data_profile_dc.md
 python src/train.py               # Etapa 2: treina e salva as métricas em reports/
 ```
 

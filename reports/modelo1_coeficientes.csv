@@ -1,0 +1,8 @@
+variavel,coef_padronizado,coef_escala_original,impacto_pct_por_1_dp,impacto_pct_por_1_unidade,abs_coef_padronizado,alpha_selecionado,intercepto_padronizado,media_treino,dp_treino,interpretacao
+log_populacao,0.53492,0.688791,70.731093,99.130611,0.53492,7.943282,9.051531,9.397178,0.776607,+1% população ≈ +0.689% demanda
+temp_max_media_c,0.174467,0.019541,19.0612,1.973311,0.174467,7.943282,9.051531,17.816938,8.928307,+1 unid. ≈ +1.97% demanda
+dias_acima_32c,0.12695,0.023507,13.53601,2.378543,0.12695,7.943282,9.051531,2.809446,5.400523,+1 unid. ≈ +2.38% demanda
+mes_cos,-0.089103,-0.126024,-8.524881,-11.840609,0.089103,7.943282,9.051531,5.5e-05,0.707035,+1 unid. ≈ -11.84% demanda
+mes_sin,-0.079501,-0.11242,-7.642268,-10.633081,0.079501,7.943282,9.051531,0.000204,0.707179,+1 unid. ≈ -10.63% demanda
+ano_centrado,-0.065739,-0.007539,-6.362445,-0.751019,0.065739,7.943282,9.051531,1.701954,8.720352,+1 unid. ≈ -0.75% demanda
+precipitacao_mm,-0.032417,-0.000507,-3.189709,-0.050638,0.032417,7.943282,9.051531,54.467386,64.001183,+1 unid. ≈ -0.05% demanda

@@ -2,7 +2,8 @@
 
 > **Pergunta essencial:** *"Dada uma cidade qualquer, ela tem capacidade hídrica para suportar um data center do tamanho e do tipo de resfriamento previstos, sem comprometer o próprio abastecimento?"*
 
-**Equipe:** Alan, Antonio, Charles, Gabriel e Marla · **Entrega:** 18/12/2026
+**Equipe:** Alan, Antonio, Charles, Gabriel e Marla · **Entrega:** 18/12/2026  
+**Como contribuir (guia rápido para a equipe):** [COMO_CONTRIBUIR.md](COMO_CONTRIBUIR.md) · **Tarefas:** [GitHub Issues](https://github.com/GabiZaluski/challenge1-datacenters-agua/issues)
 
 ---
 

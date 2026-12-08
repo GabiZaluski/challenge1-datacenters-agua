@@ -34,7 +34,7 @@ O sistema separa dois blocos, que se combinam na Ficha Técnica:
 A fórmula física de ordem de grandeza do bloco B é:
 
 ```text
-Demanda_DC (m³/dia) = WUE (L/kWh) × MW × 24 h ÷ 1.000
+Demanda_DC (m³/dia) = WUE (L/kWh) × MW × 24 h ÷ 1.000 (conferir a unidade:  1 MW durante 24 h = 24.000 kWh, e 24.000 kWh × 1 L/kWh = 24.000 L = 24 m³. Logo WUE × MW × 24 já sai em m³/dia, sem dividir por 1.000), portanto acho que a formula não divide 1000.
 ```
 
 O modelo de ML aprende **a forma sazonal** (como o consumo sobe com o calor); o WUE de projeto e a capacidade em MW entram como premissas declaradas. A folga é então:

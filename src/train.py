@@ -1,254 +1,612 @@
 # -*- coding: utf-8 -*-
-"""Treino e validacao do fator sazonal do consumo de agua de data centers (v5).
+"""Treino e validacao do fator sazonal do consumo de agua de data centers (v6).
 
-O que muda em relacao a v4:
-- Fator sazonal calculado sobre agua POR DIA (remove o efeito de 28 a 31 dias no mes) e
-  somente para instalacao-ano com 12 meses completos (evita media anual enviesada).
-- Validacoes que respondem a pergunta do projeto (o modelo vale fora do local de treino?):
-    1. virginia_temporal                    treino <= 2024, teste = 2025 (mesmas instalacoes)
-    2. virginia_instalacao_nova             instalacoes inteiras fora do treino (GroupKFold)
-    3. virginia_instalacao_nova_feats_comuns   idem, so com as variaveis comuns aos dois locais
-    4. dalles_campus_novo_feats_comuns      um campus de The Dalles fora do treino
-    5. dalles_para_virginia                 treina no clima seco, testa no clima umido
-    6. virginia_para_dalles                 treina no clima umido, testa no clima seco
-- Duas linhas de base: media do mesmo mes no treino e constante 1 (sem sazonalidade).
-- Metricas: MAE, RMSE e ganho percentual do MAE sobre a media do mes.
-
-Cuidados de leitura (ver tambem o README):
-- Nas validacoes entre climas so entram variaveis com a mesma definicao nos dois conjuntos
-  (temperatura media e precipitacao). temperature_max e hot_days NAO sao comparaveis: no D4 sao
-  maximo absoluto do mes e dias acima de 30 C; em The Dalles, media das maximas diarias e dias
-  acima de 32,2 C. As fontes de clima tambem diferem (Open-Meteo e NOAA).
-- O fator sazonal e relativo a cada instalacao; ele nao diz nada sobre o nivel de consumo.
-- Observacoes mensais da mesma instalacao nao sao independentes.
+O que muda em relacao a v5:
+- Leitura migrada para o painel harmonizado `data/processed/panel_datacenters_sazonal.csv`
+  (clima Open-Meteo padronizado para Virginia, The Dalles e Loudoun).
+- Bug de filtro de reforma corrigido (`columbiard` -> `columbia_rd` + checagem explicita
+  de `flag_reforma` e `usar_treino == True`, com assercao de zero linhas de reforma).
+- Remocao de `wue_evaporative` das features (elimina circularidade com clima).
+- Inclusao de Loudoun (`papel_sugerido == 'validacao_externa'`, 60 linhas) como
+  validacao externa sem vazamento.
+- Avaliacao segmentada por `regime_site` (`continuo_moderado`, `plano`,
+  `verao_liga_desliga`), tanto por modelo global quanto por modelos especificos de regime.
+- Exportacao de artefatos para o Bloco C (`reports/modelo2_fator_sazonal_v6.joblib` e
+  `reports/fator_sazonal_parametros_v6.json`).
 
 Rode a partir da raiz do repositorio:
   python src/train.py
 """
-import glob
-import os
-import re
-import unicodedata
+from __future__ import annotations
 
+import json
+import os
+from datetime import date
+
+import joblib
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import RandomForestRegressor
-from sklearn.linear_model import LinearRegression
+from sklearn.linear_model import LinearRegression, RidgeCV
 from sklearn.model_selection import GroupKFold
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RAW = os.path.join(BASE, "data", "raw")
 PROC = os.path.join(BASE, "data", "processed")
 REP = os.path.join(BASE, "reports")
 os.makedirs(REP, exist_ok=True)
 
+PAINEL_CSV = os.path.join(PROC, "panel_datacenters_sazonal.csv")
 TARGET = "fator_sazonal"
-MIN_MESES = 12                 # meses distintos exigidos por instalacao-ano
-ANO_TESTE_VIRGINIA = 2025      # ano de teste do split temporal
-MESES_RAMPA = 12               # descarta os primeiros meses apos a abertura de um campus
-EXCLUIR_SITE_ANO = {("columbiard", 2025), ("columbiard", 2026)}  # reforma do campus original
+ANO_TESTE_VIRGINIA = 2025
+EXCLUIR_SITE_ANO = {("columbia_rd", 2025), ("columbia_rd", 2026)}
 RF_ARVORES = 200
+RF_MAX_DEPTH = 6
 SEMENTE = 42
 
-FEATS_COMPLETO = ["temperature_mean", "temperature_max", "precipitation_sum",
-                  "hot_days", "mes_sin", "mes_cos", "wue_evaporative"]
-FEATS_COMUM = ["temperature_mean", "temp_mean_sq", "precipitation_sum"]
+# Variaveis harmonizadas (Open-Meteo) - SEM wue_evaporative (evita circularidade)
+FEATS_HARMONIZADO = [
+    "temperature_mean",
+    "temperature_max",
+    "hot_days",
+    "precipitation_sum",
+    "mes_sin",
+    "mes_cos",
+]
+# Variaveis puramente climaticas (sem calendario fixo do Hemisferio Norte)
+FEATS_CLIMA = [
+    "temperature_mean",
+    "temp_mean_sq",
+    "temperature_max",
+    "hot_days",
+    "precipitation_sum",
+]
+
+REGIMES_ORDEM = ["continuo_moderado", "plano", "verao_liga_desliga"]
 
 
-def norm(nome):
-    texto = unicodedata.normalize("NFKD", str(nome)).encode("ascii", "ignore").decode()
-    return re.sub(r"[^a-z0-9]", "", texto.lower())
+def carregar_painel() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, dict]:
+    """Carrega e audita data/processed/panel_datacenters_sazonal.csv."""
+    if not os.path.exists(PAINEL_CSV):
+        raise FileNotFoundError(
+            f"{PAINEL_CSV} nao encontrado. Rode primeiro: python src/preparar_modelo2.py"
+        )
+    bruto = pd.read_csv(PAINEL_CSV)
 
+    # Garantir tipos booleanos limpos
+    for col in ("usar_treino", "flag_reforma"):
+        if col in bruto.columns:
+            bruto[col] = bruto[col].astype(bool)
 
-def achar_arquivo(padrao):
-    for pasta in (RAW, PROC):
-        achados = sorted(glob.glob(os.path.join(pasta, padrao)))
-        if achados:
-            return achados[0]
-    return None
+    # Dupla trava defensiva: usar_treino == True, flag_reforma == False e EXCLUIR_SITE_ANO
+    site_norm = bruto["site_id"].astype(str).str.lower()
+    anos_int = bruto["year"].astype(int)
+    mascara_reforma_explicita = [
+        (s, a) in EXCLUIR_SITE_ANO for s, a in zip(site_norm, anos_int)
+    ]
+    usavel = bruto[
+        (bruto["usar_treino"])
+        & (~bruto["flag_reforma"])
+        & (~np.array(mascara_reforma_explicita))
+    ].copy()
 
+    # Assercao obrigatoria (Issue #1): zero linhas de reforma de columbia_rd (2025/2026)
+    vazou_reforma = usavel[
+        (usavel["site_id"].astype(str).str.lower() == "columbia_rd")
+        & (usavel["year"].astype(int).isin([2025, 2026]))
+    ]
+    assert len(vazou_reforma) == 0, (
+        f"ERRO: {len(vazou_reforma)} linhas de reforma de columbia_rd entraram no treino!"
+    )
+    assert int(usavel["flag_reforma"].sum()) == 0, "ERRO: linhas com flag_reforma==True entraram!"
 
-def renomear(df, mapa, origem, opcionais=()):
-    por_norm = {norm(c): c for c in df.columns}
-    ren = {}
-    for canon, chave in mapa.items():
-        if chave in por_norm:
-            ren[por_norm[chave]] = canon
-        elif canon not in opcionais:
-            raise KeyError(f"{origem}: coluna '{chave}' nao encontrada. "
-                           f"Colunas disponiveis: {list(df.columns)}")
-    return df.rename(columns=ren)
+    # Conferir ausencia de nulos nas features harmonizadas e alvo
+    cols_check = sorted(set(FEATS_HARMONIZADO + FEATS_CLIMA + [TARGET]))
+    nulos = usavel[cols_check].isna().sum()
+    assert int(nulos.sum()) == 0, f"ERRO: nulos inesperados nas linhas usaveis:\n{nulos[nulos > 0]}"
 
+    # Conferir que wue_evaporative nao esta em nenhuma lista de features
+    assert "wue_evaporative" not in FEATS_HARMONIZADO and "wue_evaporative" not in FEATS_CLIMA
 
-def adicionar_features(df):
-    df = df.copy()
-    df["mes_sin"] = np.sin(2 * np.pi * df["month"] / 12)
-    df["mes_cos"] = np.cos(2 * np.pi * df["month"] / 12)
-    df["temp_mean_sq"] = df["temperature_mean"] ** 2
-    return df
+    vir = usavel[(usavel["grupo"] == "virginia_pw") & (usavel["papel_sugerido"] == "treino")].copy()
+    dal = usavel[(usavel["grupo"] == "the_dalles") & (usavel["papel_sugerido"] == "treino")].copy()
+    lou = usavel[
+        (usavel["grupo"] == "loudoun_agregado") & (usavel["papel_sugerido"] == "validacao_externa")
+    ].copy()
 
-
-def calcular_fator_sazonal(df):
-    df = df.drop_duplicates(subset=["site", "year", "month"]).copy()
-    grupo = df.groupby(["site", "year"])
-    df["n_meses"] = grupo["month"].transform("nunique")
-    df["media_anual_dia"] = grupo["agua_dia"].transform("mean")
-    df = df[df["n_meses"] >= MIN_MESES].copy()
-    df[TARGET] = df["agua_dia"] / df["media_anual_dia"]
-    return adicionar_features(df)
-
-
-def carregar_virginia():
-    caminho = achar_arquivo("D4_enriquecido*.xlsx")
-    if caminho is None:
-        raise FileNotFoundError("D4_enriquecido_clima_eficiencia_v2.xlsx nao encontrado em data/raw.")
-    bruto = pd.read_excel(caminho, sheet_name="Dataset mensal")
-    mapa = {"site": "datacenterid", "year": "year", "month": "month", "zero_flag": "zeroflag",
-            "water_m3": "waterm3", "temperature_mean": "temperaturemean",
-            "temperature_max": "temperaturemax", "precipitation_sum": "precipitationsum",
-            "hot_days": "hotdays", "wue_evaporative": "wueevaporative",
-            "wue_dry": "wuedry", "wue_dtc_dry": "wuedtcdry"}
-    df = renomear(bruto, mapa, "D4", opcionais=("wue_dry", "wue_dtc_dry"))
-    df = df[(df["zero_flag"] == 0) & (df["water_m3"] > 0)].copy()
-    primeiro_dia = pd.to_datetime(df["year"].astype(int).astype(str) + "-"
-                                  + df["month"].astype(int).astype(str) + "-01")
-    df["agua_dia"] = df["water_m3"] / primeiro_dia.dt.days_in_month.to_numpy()
-    df["site"] = df["site"].astype(str)
-    return bruto.shape[0], calcular_fator_sazonal(df)
-
-
-def carregar_dalles():
-    caminho = achar_arquivo("dados_projeto_datacenters_agua_v3*.xlsx")
-    if caminho is None:
-        print("AVISO: dados_projeto_datacenters_agua_v3.xlsx nao encontrado; "
-              "validacoes com The Dalles serao puladas.")
-        return None
-    xls = pd.ExcelFile(caminho)
-    aba = next((s for s in xls.sheet_names if norm(s) == "datasetv0"), None)
-    if aba is None:
-        print("AVISO: aba Dataset_v0 nao encontrada; validacoes com The Dalles puladas.")
-        return None
-    bruto = pd.read_excel(xls, sheet_name=aba)
-    mapa = {"site": "campus", "year": "ano", "month": "mesnum", "agua_dia": "agualitrosdia",
-            "temperature_mean": "tempmediac", "temperature_max": "tempmaxmediac",
-            "hot_days": "diasmax32c", "precipitation_sum": "precipitacaomm",
-            "meses_abertura": "mesesdesdeabertura"}
-    df = renomear(bruto, mapa, "Dataset_v0", opcionais=("meses_abertura",))
-    df["site"] = df["site"].astype(str).str.lower()
-    df = df[df["agua_dia"] > 0].copy()
-    if "meses_abertura" in df.columns:
-        meses = pd.to_numeric(df["meses_abertura"], errors="coerce")
-        tem_abertura = meses.groupby(df["site"]).transform(lambda s: s.notna().any())
-        df = df[(~tem_abertura) | (meses >= MESES_RAMPA)].copy()
-    excluir = [(s, int(a)) in EXCLUIR_SITE_ANO for s, a in zip(df["site"], df["year"])]
-    df = df[~np.array(excluir)].copy()
-    return bruto.shape[0], calcular_fator_sazonal(df)
-
-
-def ajustar_e_prever(treino, teste, feats):
-    y_tr = treino[TARGET]
-    media_mes = treino.groupby("month")[TARGET].mean()
-    preds = {
-        "baseline_media_mes": teste["month"].map(media_mes).fillna(y_tr.mean()).to_numpy(),
-        "baseline_constante_1": np.ones(len(teste)),
+    n_reforma_barradas = int(
+        (
+            (bruto["site_id"].astype(str).str.lower() == "columbia_rd")
+            & (bruto["year"].astype(int).isin([2025, 2026]))
+        ).sum()
+    )
+    auditoria = {
+        "linhas_brutas": int(len(bruto)),
+        "linhas_usaveis_total": int(len(usavel)),
+        "linhas_virginia_treino": int(len(vir)),
+        "sites_virginia_treino": int(vir["site_id"].nunique()),
+        "linhas_dalles_treino": int(len(dal)),
+        "sites_dalles_treino": sorted(dal["site_id"].unique().tolist()),
+        "linhas_loudoun_externa": int(len(lou)),
+        "columbia_rd_reforma_barradas": n_reforma_barradas,
+        "columbia_rd_reforma_no_treino": 0,
     }
+    return vir, dal, lou, auditoria
+
+
+def ajustar_e_prever(
+    treino: pd.DataFrame, teste: pd.DataFrame, feats: list[str]
+) -> tuple[dict[str, np.ndarray], dict[str, object]]:
+    """Ajusta baselines e modelos apenas no treino e retorna predicoes no teste."""
+    y_tr = treino[TARGET].to_numpy()
+    media_mes = treino.groupby("month")[TARGET].mean()
+    preds: dict[str, np.ndarray] = {
+        "baseline_media_mes": teste["month"].map(media_mes).fillna(float(np.mean(y_tr))).to_numpy(),
+        "baseline_constante_1": np.ones(len(teste), dtype=float),
+    }
+
     lr = LinearRegression().fit(treino[feats], y_tr)
     preds["regressao_linear"] = lr.predict(teste[feats])
-    rf = RandomForestRegressor(n_estimators=RF_ARVORES, random_state=SEMENTE, n_jobs=-1)
+
+    ridge = Pipeline(
+        [
+            ("scaler", StandardScaler()),
+            ("ridge", RidgeCV(alphas=np.logspace(-2, 3, 25))),
+        ]
+    )
+    ridge.fit(treino[feats], y_tr)
+    preds["ridge_cv"] = ridge.predict(teste[feats])
+
+    rf = RandomForestRegressor(
+        n_estimators=RF_ARVORES,
+        max_depth=RF_MAX_DEPTH,
+        min_samples_leaf=3,
+        random_state=SEMENTE,
+        n_jobs=-1,
+    )
     rf.fit(treino[feats], y_tr)
     preds["random_forest"] = rf.predict(teste[feats])
-    return preds, rf
+
+    return preds, {"regressao_linear": lr, "ridge_cv": ridge, "random_forest": rf}
 
 
-def resumir(experimento, y_real, preds, n_treino, feats):
-    y_real = np.asarray(y_real)
-    mae_base = float(np.mean(np.abs(y_real - preds["baseline_media_mes"])))
+def calcular_metricas(
+    experimento: str,
+    categoria: str,
+    regime_avaliado: str,
+    y_real: np.ndarray,
+    preds: dict[str, np.ndarray],
+    n_treino: int,
+    feats: list[str],
+) -> list[dict]:
+    """Calcula MAE, RMSE, ganho vs baseline_media_mes e ganho vs baseline_constante_1."""
+    y_real = np.asarray(y_real, dtype=float)
+    mae_mes = float(np.mean(np.abs(y_real - preds["baseline_media_mes"])))
+    mae_const = float(np.mean(np.abs(y_real - preds["baseline_constante_1"])))
     linhas = []
     for modelo, y_prev in preds.items():
+        y_prev = np.asarray(y_prev, dtype=float)
         mae = float(np.mean(np.abs(y_real - y_prev)))
         rmse = float(np.sqrt(np.mean((y_real - y_prev) ** 2)))
-        ganho = np.nan if modelo == "baseline_media_mes" else 100 * (mae_base - mae) / mae_base
-        linhas.append({"experimento": experimento, "modelo": modelo, "mae": mae, "rmse": rmse,
-                       "ganho_mae_vs_media_mes_pct": ganho, "n_treino": n_treino,
-                       "n_teste": len(y_real), "variaveis": "+".join(feats)})
+        ganho_mes = (
+            np.nan
+            if modelo == "baseline_media_mes"
+            else 100.0 * (mae_mes - mae) / mae_mes
+        )
+        ganho_const = (
+            np.nan
+            if modelo == "baseline_constante_1"
+            else 100.0 * (mae_const - mae) / mae_const
+        )
+        linhas.append(
+            {
+                "experimento": experimento,
+                "categoria": categoria,
+                "regime_avaliado": regime_avaliado,
+                "modelo": modelo,
+                "mae": mae,
+                "rmse": rmse,
+                "ganho_mae_vs_media_mes_pct": ganho_mes,
+                "ganho_mae_vs_constante_1_pct": ganho_const,
+                "n_treino": int(n_treino),
+                "n_teste": int(len(y_real)),
+                "variaveis": "+".join(feats),
+            }
+        )
     return linhas
 
 
-def avaliar_split(experimento, treino, teste, feats):
+def avaliar_split(
+    experimento: str,
+    categoria: str,
+    treino: pd.DataFrame,
+    teste: pd.DataFrame,
+    feats: list[str],
+    regime_avaliado: str = "todos",
+) -> tuple[list[dict], dict[str, object], dict[str, np.ndarray]]:
     treino = treino.dropna(subset=feats + [TARGET])
     teste = teste.dropna(subset=feats + [TARGET])
-    if len(treino) < 20 or len(teste) < 20:
+    if len(treino) < 20 or len(teste) < 12:
         print(f"AVISO: {experimento} pulado (treino={len(treino)}, teste={len(teste)}).")
-        return [], None
-    preds, rf = ajustar_e_prever(treino, teste, feats)
-    return resumir(experimento, teste[TARGET], preds, len(treino), feats), rf
+        return [], {}, {}
+    preds, modelos = ajustar_e_prever(treino, teste, feats)
+    linhas = calcular_metricas(
+        experimento, categoria, regime_avaliado, teste[TARGET].to_numpy(), preds, len(treino), feats
+    )
+    return linhas, modelos, preds
 
 
-def avaliar_grupos(experimento, df, feats, n_splits):
+def avaliar_grupos(
+    experimento: str,
+    categoria: str,
+    df: pd.DataFrame,
+    feats: list[str],
+    n_splits: int,
+    regime_avaliado: str = "todos",
+) -> tuple[list[dict], pd.DataFrame]:
+    """GroupKFold por site_id (instalacao inteira fora do treino em cada fold)."""
     df = df.dropna(subset=feats + [TARGET]).reset_index(drop=True)
-    n_grupos = df["site"].nunique()
-    if n_grupos < 2 or len(df) < 40:
+    n_grupos = df["site_id"].nunique()
+    if n_grupos < 2 or len(df) < 24:
         print(f"AVISO: {experimento} pulado (grupos={n_grupos}, linhas={len(df)}).")
-        return []
+        return [], pd.DataFrame()
+
     gkf = GroupKFold(n_splits=min(n_splits, n_grupos))
-    y_all, preds_all = [], {}
-    for idx_tr, idx_te in gkf.split(df, groups=df["site"]):
+    preds_all: dict[str, np.ndarray] = {}
+    for idx_tr, idx_te in gkf.split(df, groups=df["site_id"]):
         preds, _ = ajustar_e_prever(df.iloc[idx_tr], df.iloc[idx_te], feats)
-        y_all.append(df.iloc[idx_te][TARGET].to_numpy())
         for nome, valores in preds.items():
-            preds_all.setdefault(nome, []).append(valores)
-    preds_all = {k: np.concatenate(v) for k, v in preds_all.items()}
-    return resumir(experimento, np.concatenate(y_all), preds_all, len(df), feats)
+            if nome not in preds_all:
+                preds_all[nome] = np.empty(len(df), dtype=float)
+            preds_all[nome][idx_te] = valores
+
+    linhas = calcular_metricas(
+        experimento, categoria, regime_avaliado, df[TARGET].to_numpy(), preds_all, len(df), feats
+    )
+    oof = df[["grupo", "site_id", "year", "month", "regime_site", TARGET]].copy()
+    for nome, valores in preds_all.items():
+        oof[f"pred_{nome}"] = valores
+    return linhas, oof
 
 
-def main():
-    n_bruto_v, vir = carregar_virginia()
-    print(f"Virginia (D4): {n_bruto_v} linhas brutas -> {len(vir)} linhas em instalacao-ano completo "
-          f"({vir['site'].nunique()} instalacoes, anos {sorted(vir['year'].unique().tolist())})")
-    dal = carregar_dalles()
-    if dal is not None:
-        n_bruto_d, dal = dal
-        print(f"The Dalles (Dataset_v0): {n_bruto_d} linhas brutas -> {len(dal)} linhas completas "
-              f"({dal['site'].nunique()} campi: {sorted(dal['site'].unique().tolist())})")
+def exportar_artefato_bloco_c(
+    vir: pd.DataFrame, dal: pd.DataFrame, lou: pd.DataFrame
+) -> dict:
+    """Treina e salva o artefato do fator sazonal para consumo do Bloco C (ficha_tecnica.py)."""
+    vir_cont = vir[vir["regime_site"] == "continuo_moderado"].copy()
+    treino_cont = pd.concat([dal, vir_cont], ignore_index=True)
 
-    linhas = []
+    # Modelo puramente climatico (recomendado para transferencia Hemisferio Sul / Eldorado)
+    modelo_clima_cont = Pipeline(
+        [
+            ("scaler", StandardScaler()),
+            ("ridge", RidgeCV(alphas=np.logspace(-2, 3, 25))),
+        ]
+    )
+    modelo_clima_cont.fit(treino_cont[FEATS_CLIMA], treino_cont[TARGET].to_numpy())
+
+    # Modelo harmonizado (clima + calendario Hemisferio Norte, para The Dalles / EUA)
+    modelo_harm_cont = Pipeline(
+        [
+            ("scaler", StandardScaler()),
+            ("ridge", RidgeCV(alphas=np.logspace(-2, 3, 25))),
+        ]
+    )
+    modelo_harm_cont.fit(treino_cont[FEATS_HARMONIZADO], treino_cont[TARGET].to_numpy())
+
+    # Modelo especifico de The Dalles (clima puro, referencia local)
+    modelo_dalles_clima = Pipeline(
+        [
+            ("scaler", StandardScaler()),
+            ("ridge", RidgeCV(alphas=np.logspace(-2, 3, 25))),
+        ]
+    )
+    modelo_dalles_clima.fit(dal[FEATS_CLIMA], dal[TARGET].to_numpy())
+
+    def curva_mensal(df_sub: pd.DataFrame) -> dict[str, dict[str, float]]:
+        g = df_sub.groupby("month")[TARGET]
+        res = {}
+        for m in range(1, 13):
+            if m in g.groups:
+                vals = g.get_group(m).to_numpy()
+                res[str(m)] = {
+                    "media": round(float(np.mean(vals)), 4),
+                    "mediana": round(float(np.median(vals)), 4),
+                    "p90": round(float(np.quantile(vals, 0.90)), 4),
+                    "n": int(len(vals)),
+                }
+        return res
+
+    curvas = {
+        "the_dalles_continuo": curva_mensal(dal),
+        "loudoun_externa_continuo": curva_mensal(lou),
+        "virginia_continuo_moderado": curva_mensal(vir_cont),
+        "virginia_verao_liga_desliga": curva_mensal(
+            vir[vir["regime_site"] == "verao_liga_desliga"]
+        ),
+        "virginia_plano": curva_mensal(vir[vir["regime_site"] == "plano"]),
+    }
+
+    # Resumo de picos de verao (jun-ago no Hemisferio Norte)
+    def pico_verao(df_sub: pd.DataFrame) -> dict[str, float]:
+        verao = df_sub[df_sub["month"].isin([6, 7, 8])][TARGET].to_numpy()
+        return {
+            "media_verao": round(float(np.mean(verao)), 4),
+            "mediana_verao": round(float(np.median(verao)), 4),
+            "p90_verao": round(float(np.quantile(verao, 0.90)), 4),
+            "max_mensal_medio": round(float(df_sub.groupby("month")[TARGET].mean().max()), 4),
+        }
+
+    picos = {
+        "the_dalles_continuo": pico_verao(dal),
+        "loudoun_externa_continuo": pico_verao(lou),
+        "virginia_continuo_moderado": pico_verao(vir_cont),
+        "virginia_verao_liga_desliga": pico_verao(
+            vir[vir["regime_site"] == "verao_liga_desliga"]
+        ),
+    }
+
+    artefato = {
+        "versao": "v6",
+        "data_treino": str(date.today()),
+        "alvo": TARGET,
+        "feats_clima": FEATS_CLIMA,
+        "feats_harmonizado": FEATS_HARMONIZADO,
+        "modelo_continuo_clima": modelo_clima_cont,
+        "modelo_continuo_harmonizado": modelo_harm_cont,
+        "modelo_dalles_clima": modelo_dalles_clima,
+        "n_treino_continuo": int(len(treino_cont)),
+        "curvas_mensais_referencia": curvas,
+        "picos_verao_referencia": picos,
+        "nota_uso_bloco_c": (
+            "Para cidades do Hemisferio Norte (The Dalles), usar modelo_continuo_harmonizado "
+            "ou modelo_continuo_clima (clip >= 0.1). Para Hemisferio Sul (Eldorado do Sul), "
+            "usar exclusivamente modelo_continuo_clima (sem mes_sin/mes_cos do HN) ou a faixa "
+            "de pico de verao de picos_verao_referencia como sensibilidade fisica."
+        ),
+    }
+    joblib.dump(artefato, os.path.join(REP, "modelo2_fator_sazonal_v6.joblib"))
+
+    # Tambem salva versao JSON legivel (sem objetos sklearn) para auditoria e Bloco C
+    parametros_json = {
+        k: v
+        for k, v in artefato.items()
+        if not k.startswith("modelo_")
+    }
+    parametros_json["ridge_continuo_clima_alpha"] = float(
+        modelo_clima_cont.named_steps["ridge"].alpha_
+    )
+    parametros_json["ridge_continuo_clima_coefs"] = {
+        f: round(float(c), 4)
+        for f, c in zip(FEATS_CLIMA, modelo_clima_cont.named_steps["ridge"].coef_)
+    }
+    parametros_json["ridge_continuo_harmonizado_alpha"] = float(
+        modelo_harm_cont.named_steps["ridge"].alpha_
+    )
+    parametros_json["ridge_continuo_harmonizado_coefs"] = {
+        f: round(float(c), 4)
+        for f, c in zip(FEATS_HARMONIZADO, modelo_harm_cont.named_steps["ridge"].coef_)
+    }
+    with open(os.path.join(REP, "fator_sazonal_parametros_v6.json"), "w", encoding="utf-8") as f:
+        json.dump(parametros_json, f, ensure_ascii=False, indent=2)
+
+    return parametros_json
+
+
+def main() -> None:
+    vir, dal, lou, auditoria = carregar_painel()
+    print("=== Auditoria de Entrada (v6 — panel_datacenters_sazonal.csv) ===")
+    print(
+        f"Painel bruto: {auditoria['linhas_brutas']} linhas -> "
+        f"{auditoria['linhas_usaveis_total']} usaveis (0 nulos nas features harmonizadas)."
+    )
+    print(
+        f"Treino Virginia: {auditoria['linhas_virginia_treino']} linhas "
+        f"({auditoria['sites_virginia_treino']} instalacoes, anos {sorted(vir['year'].unique().tolist())})"
+    )
+    print(
+        f"Treino The Dalles: {auditoria['linhas_dalles_treino']} linhas "
+        f"({len(auditoria['sites_dalles_treino'])} campi: {auditoria['sites_dalles_treino']})"
+    )
+    print(
+        f"Validacao externa Loudoun: {auditoria['linhas_loudoun_externa']} linhas "
+        f"(anos {sorted(lou['year'].unique().tolist())}, regime={lou['regime_site'].unique().tolist()})"
+    )
+    print(
+        f"Check reforma columbia_rd (2025/2026): {auditoria['columbia_rd_reforma_barradas']} "
+        f"linhas barradas, {auditoria['columbia_rd_reforma_no_treino']} no treino (OK)."
+    )
+    print(f"Features harmonizadas (sem wue_evaporative): {FEATS_HARMONIZADO}")
+
+    vir_cont = vir[vir["regime_site"] == "continuo_moderado"].copy()
+    comb_todos = pd.concat([vir, dal], ignore_index=True)
+    comb_cont = pd.concat([vir_cont, dal], ignore_index=True)
+
+    linhas_gerais: list[dict] = []
+
+    # 1. Validacoes internas (Virginia e The Dalles)
     treino_v = vir[vir["year"] < ANO_TESTE_VIRGINIA]
     teste_v = vir[vir["year"] == ANO_TESTE_VIRGINIA]
-    res, rf_temporal = avaliar_split("virginia_temporal", treino_v, teste_v, FEATS_COMPLETO)
-    linhas += res
-    linhas += avaliar_grupos("virginia_instalacao_nova", vir, FEATS_COMPLETO, n_splits=10)
-    linhas += avaliar_grupos("virginia_instalacao_nova_feats_comuns", vir, FEATS_COMUM, n_splits=10)
+    res, modelos_temp, _ = avaliar_split(
+        "virginia_temporal", "interna", treino_v, teste_v, FEATS_HARMONIZADO
+    )
+    linhas_gerais += res
 
-    if dal is not None:
-        linhas += avaliar_grupos("dalles_campus_novo_feats_comuns", dal, FEATS_COMUM,
-                                 n_splits=dal["site"].nunique())
-        res, _ = avaliar_split("dalles_para_virginia", dal, vir, FEATS_COMUM)
-        linhas += res
-        res, _ = avaliar_split("virginia_para_dalles", vir, dal, FEATS_COMUM)
-        linhas += res
+    res, oof_vir = avaliar_grupos(
+        "virginia_instalacao_nova", "interna", vir, FEATS_HARMONIZADO, n_splits=10
+    )
+    linhas_gerais += res
 
-    metricas = pd.DataFrame(linhas).round(4)
-    metricas.to_csv(os.path.join(REP, "metricas_validacao_v5.csv"), index=False)
+    res, _ = avaliar_grupos(
+        "dalles_campus_novo",
+        "interna",
+        dal,
+        FEATS_HARMONIZADO,
+        n_splits=dal["site_id"].nunique(),
+        regime_avaliado="continuo_moderado",
+    )
+    linhas_gerais += res
 
-    if rf_temporal is not None:
-        imp = pd.DataFrame({"variavel": FEATS_COMPLETO,
-                            "importancia": rf_temporal.feature_importances_})
-        imp = imp.sort_values("importancia", ascending=False).round(4)
-        imp.to_csv(os.path.join(REP, "importancia_variaveis_v5.csv"), index=False)
-        print("\nImportancia das variaveis (Random Forest, virginia_temporal):")
+    # 2. Transferencia entre climas (The Dalles <-> Virginia)
+    res, _, _ = avaliar_split(
+        "dalles_para_virginia_todos", "entre_climas", dal, vir, FEATS_HARMONIZADO
+    )
+    linhas_gerais += res
+
+    res, _, _ = avaliar_split(
+        "dalles_para_virginia_continuo",
+        "entre_climas",
+        dal,
+        vir_cont,
+        FEATS_HARMONIZADO,
+        regime_avaliado="continuo_moderado",
+    )
+    linhas_gerais += res
+
+    res, _, _ = avaliar_split(
+        "virginia_todos_para_dalles",
+        "entre_climas",
+        vir,
+        dal,
+        FEATS_HARMONIZADO,
+        regime_avaliado="continuo_moderado",
+    )
+    linhas_gerais += res
+
+    res, _, _ = avaliar_split(
+        "virginia_continuo_para_dalles",
+        "entre_climas",
+        vir_cont,
+        dal,
+        FEATS_HARMONIZADO,
+        regime_avaliado="continuo_moderado",
+    )
+    linhas_gerais += res
+
+    # 3. Validacao externa em Loudoun (60 linhas, papel_sugerido == 'validacao_externa')
+    for nome_exp, df_tr, feats_exp in [
+        ("dalles_para_loudoun", dal, FEATS_HARMONIZADO),
+        ("virginia_todos_para_loudoun", vir, FEATS_HARMONIZADO),
+        ("virginia_continuo_para_loudoun", vir_cont, FEATS_HARMONIZADO),
+        ("combinado_continuo_para_loudoun", comb_cont, FEATS_HARMONIZADO),
+        ("combinado_continuo_clima_para_loudoun", comb_cont, FEATS_CLIMA),
+        ("combinado_todos_para_loudoun", comb_todos, FEATS_HARMONIZADO),
+    ]:
+        res, _, _ = avaliar_split(
+            nome_exp,
+            "validacao_externa_loudoun",
+            df_tr,
+            lou,
+            feats_exp,
+            regime_avaliado="continuo_moderado",
+        )
+        linhas_gerais += res
+
+    # 4. Avaliacao segmentada por regime_site (Issue #2)
+    linhas_regime: list[dict] = []
+
+    # 4a. Modelo global (virginia_instalacao_nova OOF) avaliado em cada regime_site
+    for reg in REGIMES_ORDEM:
+        sub = oof_vir[oof_vir["regime_site"] == reg]
+        preds_sub = {
+            m: sub[f"pred_{m}"].to_numpy()
+            for m in (
+                "baseline_media_mes",
+                "baseline_constante_1",
+                "regressao_linear",
+                "ridge_cv",
+                "random_forest",
+            )
+        }
+        linhas_regime += calcular_metricas(
+            f"global_oof_em_{reg}",
+            "regime_modelo_global",
+            reg,
+            sub[TARGET].to_numpy(),
+            preds_sub,
+            len(oof_vir),
+            FEATS_HARMONIZADO,
+        )
+
+    # 4b. Modelos treinados e validados (GroupKFold por site_id) DENTRO de cada regime_site
+    for reg in REGIMES_ORDEM:
+        sub_vir = vir[vir["regime_site"] == reg].copy()
+        n_sites = sub_vir["site_id"].nunique()
+        res_reg, _ = avaliar_grupos(
+            f"virginia_regime_{reg}",
+            "regime_especialista",
+            sub_vir,
+            FEATS_HARMONIZADO,
+            n_splits=min(10, n_sites),
+            regime_avaliado=reg,
+        )
+        linhas_regime += res_reg
+
+    # 4c. Combinado continuo_moderado (The Dalles + Virginia continuo_moderado) em GroupKFold
+    res_cc, _ = avaliar_grupos(
+        "combinado_regime_continuo_moderado",
+        "regime_especialista",
+        comb_cont,
+        FEATS_HARMONIZADO,
+        n_splits=min(10, comb_cont["site_id"].nunique()),
+        regime_avaliado="continuo_moderado",
+    )
+    linhas_regime += res_cc
+
+    # Salvar CSVs principais
+    df_metricas = pd.DataFrame(linhas_gerais).round(4)
+    df_metricas.to_csv(os.path.join(REP, "metricas_validacao_v6.csv"), index=False)
+
+    df_regime = pd.DataFrame(linhas_regime).round(4)
+    df_regime.to_csv(os.path.join(REP, "metricas_por_regime_v6.csv"), index=False)
+
+    # Importancia das variaveis (Random Forest em virginia_temporal + coeficientes Ridge em continuo)
+    if "random_forest" in modelos_temp:
+        rf_temp = modelos_temp["random_forest"]
+        imp = (
+            pd.DataFrame(
+                {
+                    "variavel": FEATS_HARMONIZADO,
+                    "importancia_rf_virginia_temporal": rf_temp.feature_importances_,
+                }
+            )
+            .sort_values("importancia_rf_virginia_temporal", ascending=False)
+            .round(4)
+        )
+        imp.to_csv(os.path.join(REP, "importancia_variaveis_v6.csv"), index=False)
+        print("\nImportancia das variaveis (Random Forest, virginia_temporal — SEM wue_evaporative):")
         print(imp.to_string(index=False))
 
-    colunas_wue = [c for c in ("wue_evaporative", "wue_dry", "wue_dtc_dry") if c in vir.columns]
-    cenarios = vir.groupby("month")[colunas_wue].mean().round(4)
-    cenarios.to_csv(os.path.join(REP, "cenarios_resfriamento_v5.csv"))
+    # Exportar artefato e parametros para Bloco C
+    params_bloco_c = exportar_artefato_bloco_c(vir, dal, lou)
 
-    mostrar = metricas[["experimento", "modelo", "mae", "rmse", "ganho_mae_vs_media_mes_pct",
-                        "n_treino", "n_teste"]]
-    print("\nMetricas por experimento:")
-    print(mostrar.to_string(index=False))
-    print("\nLeitura: ganho positivo = melhor que a media do mesmo mes; negativo = pior.")
-    print("Arquivos salvos em reports/: metricas_validacao_v5.csv, "
-          "importancia_variaveis_v5.csv, cenarios_resfriamento_v5.csv")
+    # Salvar resumo de auditoria em JSON
+    with open(os.path.join(REP, "auditoria_modelo2_v6.json"), "w", encoding="utf-8") as f:
+        json.dump(auditoria, f, ensure_ascii=False, indent=2)
+
+    cols_print = [
+        "experimento",
+        "modelo",
+        "mae",
+        "rmse",
+        "ganho_mae_vs_media_mes_pct",
+        "n_treino",
+        "n_teste",
+    ]
+    print("\n=== Metricas gerais (reports/metricas_validacao_v6.csv) ===")
+    print(df_metricas[cols_print].to_string(index=False))
+
+    print("\n=== Metricas por regime_site (reports/metricas_por_regime_v6.csv) ===")
+    print(df_regime[cols_print].to_string(index=False))
+
+    print("\n=== Picos de verao de referencia (Bloco C) ===")
+    print(json.dumps(params_bloco_c["picos_verao_referencia"], indent=2))
+    print(
+        "\nArquivos salvos em reports/: metricas_validacao_v6.csv, metricas_por_regime_v6.csv, "
+        "importancia_variaveis_v6.csv, auditoria_modelo2_v6.json, "
+        "fator_sazonal_parametros_v6.json, modelo2_fator_sazonal_v6.joblib"
+    )
 
 
 if __name__ == "__main__":

@@ -66,41 +66,51 @@ Pipeline reprodutível que integra **3 fontes públicas oficiais**:
 
 O detalhamento por cidade está em `reports/data_profile.md`.
 
-### Etapa 2 — Modelo do fator sazonal do data center (`src/train.py`, v4)
+### Bloco A — Modelo 1: demanda urbana de água (`src/train_demanda_cidade.py`)
 
-- **Dados:** `D4_enriquecido_clima_eficiencia_v2.xlsx` (água mensal de instalações da Virgínia, clima mensal e estimativas de PUE/WUE por tecnologia de resfriamento).
-- **Alvo:** fator sazonal = água do mês ÷ média anual da própria instalação (remove o efeito de tamanho e permite comparar locais).
-- **Variáveis:** temperatura média e máxima, precipitação, dias quentes, mês (seno/cosseno) e WUE evaporativo estimado.
-- **Validação:** divisão temporal (treino até 2024, teste a partir de 2025), com baseline "média do mesmo mês".
-- **Métricas:** MAE e RMSE. O MAPE foi abandonado porque explode com valores próximos de zero.
+- **Dados:** `2.456` meses limpos de 8 cidades do Oregon (`data/processed/panel_cidades.csv`), mantendo The Dalles totalmente fora do treino.
+- **Modelo principal:** `Pipeline(StandardScaler(), RidgeCV(alpha=7.943))` sobre `log(demanda_m3_dia)` com correção de Duan (`1.0445`).
+- **Resultados principais:**
+  - **Leave-One-City-Out (cidade nunca vista):** `RidgeCV` atinge MAE `2.845,9 m³/dia` (`0,75 MGD`), MAPE `33,3%` e ganho de **`+22,9%`** sobre o baseline per capita no ano todo (**`+29,8%`** no verão crítico jun–set), superando o `RandomForest` (`3.446,4 m³/dia`), que memoriza cidades conhecidas no holdout temporal mas generaliza pior fora delas.
+  - **Validação externa em The Dalles:** no verão crítico (`jun–set`), MAPE `30,0%` (`pre_google`) e `29,8%` (`com_google_subtraido`). No inverno (`dez–fev`), o erro sobe por causa da recarga artificial de aquífero (ASR).
+  - **Margem conservadora P90 (para a Ficha Técnica):** fator calibrado em `LOCO` (`×1,720` no ano todo; `×1,815` no verão crítico) entrega cobertura empírica de **`91,2%` a `100,0%`** em The Dalles no verão.
+- **Artefatos:** `reports/modelo1_ridge_demanda_cidade.joblib` e relatório completo em [reports/relatorio_modelo1_cidades.md](reports/relatorio_modelo1_cidades.md).
 
-Resultado atual (985 observações de teste):
+### Bloco B — Modelo 2: fator sazonal do data center (`src/preparar_modelo2.py` + `src/train.py`, v6)
 
-| Modelo | MAE | RMSE |
-|---|---:|---:|
-| Baseline (média do mês) | 0,6388 | 0,8796 |
-| Regressão linear | 0,6067 | 0,8485 |
-| Random Forest | 0,6367 | 0,8850 |
+- **Dados harmonizados:** `data/processed/panel_datacenters_sazonal.csv` (clima Open-Meteo padronizado para todos os grupos: `1.723` linhas usáveis — `1.507` Virgínia, `156` The Dalles e `60` **Loudoun** separadas exclusivamente para validação externa; `19` linhas de reforma de `columbia_rd` em 2025/2026 barradas, zero no treino).
+- **Alvo:** fator sazonal = água/dia do mês ÷ média anual da própria instalação (`1,0` = média anual).
+- **Variáveis (sem `wue_evaporative`, eliminando circularidade):** `temperature_mean`, `temperature_max`, `hot_days`, `precipitation_sum`, `mes_sin`, `mes_cos` (e versão puramente climática `FEATS_CLIMA` sem calendário do Hemisfério Norte para transferência ao Hemisfério Sul).
+- **Validação sem vazamento:** divisão temporal, `GroupKFold` por `site_id`, transferência entre climas, **validação externa em Loudoun (60 meses)** e avaliação segmentada por **`regime_site`** (`continuo_moderado`, `plano`, `verao_liga_desliga`).
 
-A regressão linear supera o baseline por uma margem pequena (cerca de 5% no MAE) e o Random Forest não o supera. Em importância, dias quentes (38%), temperatura máxima (24%) e temperatura média (22%) dominam; o mês isolado quase não pesa. Isso indica que o efeito sazonal passa pelo clima, não por um calendário fixo. **A leitura é de associação, não de causa.**
+Principais resultados da v6:
 
-### Resultados exploratórios anteriores
+| Experimento | Melhor modelo | MAE | Ganho vs média do mês | Ganho vs constante 1 |
+|---|---|---:|---:|---:|
+| `virginia_temporal` | `ridge_cv` / `regressao_linear` | `0,5794` | `+7,5%` | `+24,3%` |
+| `virginia_instalacao_nova` *(GroupKFold)* | `random_forest` | `0,5158` | `+8,7%` | `+35,8%` |
+| `dalles_campus_novo` *(GroupKFold)* | `ridge_cv` | `0,0958` | `+1,4%` | `+64,3%` |
+| `virginia_continuo_para_dalles` *(mesmo regime)* | `ridge_cv` | `0,0849` | `+39,9%` | `+68,3%` |
+| `virginia_continuo_para_loudoun` *(externa)* | `random_forest` *(RidgeCV: `0,2821`)* | `0,2726` | `+11,0%` | `+37,6%` |
+| `combinado_continuo_para_loudoun` *(externa)* | `random_forest` *(RidgeCV: `0,2754`)* | `0,2682` | `+0,4%` | `+38,6%` |
+| `virginia_regime_verao_liga_desliga` *(especialista)* | `random_forest` | `0,2529` | `+28,0%` | `+75,3%` |
+| `combinado_regime_continuo_moderado` *(especialista)* | `ridge_cv` | `0,2470` | `+4,1%` | `+33,0%` |
 
-- Em The Dalles, o erro médio do fator é de 2,5 a 7,5 pontos percentuais em campus não visto.
-- Em instalações de regime híbrido da Virgínia, a água só sobe acima de cerca de 25 °C de temperatura máxima média do mês (R² 0,87).
-- Em Loudoun, a inclinação por °C é cerca de duas vezes a de The Dalles; a amplitude é tratada como faixa.
+- **Achados principais da v6:**
+  - Em importância, `hot_days` (`42,7%`), `temperature_mean` (`33,0%`) e `temperature_max` (`19,0%`) dominam; `mes_sin`/`mes_cos` pesam juntos apenas `0,4%` — confirmando que a variação acompanha o calor, não o calendário fixo. **A leitura é de associação, não de causa.**
+  - **Heterogeneidade de regimes:** misturar os 3 regimes da Virgínia derruba a transferência para locais contínuos (em Loudoun, erro de `0,488–0,515`, pior que constante `1,0`). Separar por `regime_site` reduz o erro pela metade em Loudoun (`0,268–0,282`), reduz **5×** em The Dalles (`0,0849`) e gera ganho de `+28,0%` em `verao_liga_desliga`.
+- **Artefatos:** `reports/modelo2_fator_sazonal_v6.joblib`, `reports/fator_sazonal_parametros_v6.json` e relatório completo em [reports/relatorio_validacao_v6.md](reports/relatorio_validacao_v6.md).
 
 ---
 
 ## Limitações declaradas
 
 - **Um caso medido principal.** The Dalles tem hidrômetros públicos; os demais locais têm água medida, mas energia e MW estimados.
-- **Energia e MW por instalação não estão nas bases da Virgínia.** O fator sazonal não precisa deles; litros por kWh, sim. Os valores de PUE e WUE do D4 são **estimativas**, não medições, e o WUE de resfriamento seco entra como zero no modelo.
-- **Tipo de resfriamento não consta nas bases de água.** É uma premissa de cenário (fechado, híbrido, evaporativo), nunca um dado observado.
+- **Energia, MW e tipo de resfriamento não constam nas bases da Virgínia.** A classificação `regime_site` descreve o padrão observado na água, não a tecnologia confirmada em contrato; o tipo de resfriamento entra sempre como premissa de cenário (fechado, híbrido, evaporativo).
 - **Datas de faturamento.** Na base da Virgínia, a data registrada pode não ser a do consumo.
 - **Capacidade do sistema de abastecimento é externa ao modelo de ML.** Depende de documentos locais e precisa ser informada para cada cidade.
-- **Transferência entre climas e entre países.** O consumo per capita do Oregon (405 a 1.117 L/hab/dia) é muito maior que o brasileiro (cerca de 150 L/hab/dia). O modelo transfere **a forma sazonal e a sensibilidade ao clima, não o nível**; níveis locais devem ser substituídos pelos dados da cidade analisada.
-- **Amostra e autocorrelação.** Observações mensais da mesma instalação não são independentes; as métricas devem ser lidas com essa cautela.
+- **Transferência entre climas e entre países.** O consumo per capita do Oregon (`405` a `1.117 L/hab/dia`) é muito maior que o brasileiro (`180,7 L/hab/dia` em Eldorado do Sul, SINISA 2024). O modelo transfere **a forma sazonal e a sensibilidade ao clima, não o nível**; níveis locais devem ser substituídos pelos dados da cidade analisada.
+- **Amostra e autocorrelação.** Observações mensais da mesma instalação não são independentes; as métricas centrais usam `GroupKFold` por `site_id` e validação externa em Loudoun.
 
 ---
 
@@ -109,14 +119,17 @@ A regressão linear supera o baseline por uma margem pequena (cerca de 5% no MAE
 | Passo | O que informar | Fonte típica |
 |---|---|---|
 | 1 | Clima mensal da cidade | Estação meteorológica oficial (NOAA, INMET etc.) |
-| 2 | População e demanda urbana mensal (ou per capita local) | Censo, companhia de saneamento, SNIS |
+| 2 | População e demanda urbana mensal (ou per capita local) | Censo, companhia de saneamento, SNIS/SINISA |
 | 3 | Capacidade do sistema de abastecimento e outorgas | Companhia de saneamento, órgão gestor de recursos hídricos |
 | 4 | MW do data center e tecnologia de resfriamento (cenários) | Licenciamento, anúncios do projeto, benchmarks de WUE |
 | 5 | Ler a Ficha Técnica | MW máximo por cenário e meses críticos |
 
 ### Caso de aplicação: Eldorado do Sul (RS)
 
-A Scala AI City tem 1,8 GW de carga autorizada e 5 GW pedidos até 2033. Como o tipo de resfriamento definitivo não é público, a aplicação usa **três cenários**: fechado (promessa da empresa), híbrido e evaporativo. Os dados locais de capacidade (Corsan, SNIS, DRH/FEPAM) ainda precisam ser levantados e **não** estão neste repositório.
+Dossiê completo auditado em [docs/eldorado_dados_base.md](docs/eldorado_dados_base.md) e série em `data/raw/eldorado_snis_agua.csv` (IBGE 2026: `41.013 hab`; SINISA 2024: `180,7 L/hab/dia`, demanda urbana implícita de `6.886 m³/dia`; clima mensal INMET A801 já consolidado).
+
+- **Insight central de engenharia (Manancial ≠ ETA):** no **manancial (Lago Guaíba)** há ampla vazão outorgável livre (`292,53 m³/s` = `25,27 milhões m³/dia`, apenas `13%` comprometida). O gargalo crítico está na **rede pública de abastecimento (SIGUA — integrado com Guaíba)**, que já opera **acima da capacidade de projeto** (`525 L/s` atuais vs. `370 L/s` de projeto, `141,9%` — folga nominal zero) e dispõe de apenas `1.860 m³` de reservação local (~6,5 h de consumo).
+- **Aplicação em cenários físicos (sem previsão de ML mensal):** como não há série mensal pública nem definição contratual da tecnologia da Scala AI City (`54 MW` fase 1 → `1,8 GW` autorizados → `4,75–5 GW` solicitados), a Ficha Técnica compara cenários de WUE (`0,02` a `1,80 L/kWh`) sobre os dois limites (SIGUA vs. Lago Guaíba).
 
 ---
 
@@ -125,22 +138,30 @@ A Scala AI City tem 1,8 GW de carga autorizada e 5 GW pedidos até 2033. Como o 
 ```text
 challenge1-datacenters-agua/
 ├── src/
-│   ├── etl.py                    # Etapa 1: OWRD + NOAA + US Census + v4 + WUE (Modelo 1, cidades)
-│   ├── preparar_modelo2.py       # Prepara a tabela do Modelo 2 (data centers): clima padronizado, flags, regimes
-│   ├── train.py                  # Etapa 2 (v4): fator sazonal do data center
-│   └── coleta/                   # Scripts de coleta (clima IEM, água da Virgínia)
+│   ├── etl.py                     # Etapa 1: OWRD + NOAA + US Census + The Dalles + WUE
+│   ├── train_demanda_cidade.py    # Bloco A (Modelo 1): demanda urbana (RidgeCV + P90)
+│   ├── preparar_modelo2.py        # Prepara painel harmonizado do Modelo 2 (Open-Meteo, flags, regimes)
+│   ├── train.py                   # Bloco B (Modelo 2, v6): fator sazonal, Loudoun externa e regime_site
+│   ├── relatorio_validacao.py     # Gera reports/relatorio_validacao_v6.md
+│   ├── gerar_graficos.py          # Gera figuras da v6 em reports/figuras/
+│   ├── executar_pipeline.py       # Roda train.py -> relatorio_validacao.py -> gerar_graficos.py
+│   └── coleta/                    # Scripts de coleta (clima IEM, água da Virgínia)
 ├── data/
-│   ├── raw/                      # Dados brutos e enriquecidos de entrada (inclui o D4 enriquecido e clima_openmeteo/)
-│   └── processed/                # Saídas limpas e consolidados (painéis, Virgínia, Loudoun/Ashburn, WUE)
-│                                 #   panel_datacenters_sazonal.csv = tabela de treino do Modelo 2
+│   ├── raw/                       # Dados brutos (D4, clima_openmeteo/, eldorado_snis_agua.csv)
+│   └── processed/                 # Painéis limpos (panel_cidades.csv, panel_datacenters_sazonal.csv, WUE)
 ├── reports/
-│   ├── data_profile.md           # Qualidade, nulos e reconciliação do ETL (cidades)
-│   ├── data_profile_dc.md        # Qualidade da tabela do Modelo 2 (data centers)
-│   ├── metricas_fator_sazonal_v4.csv
-│   ├── importancia_variaveis_v4.csv
-│   ├── cenarios_resfriamento_v4.csv
+│   ├── data_profile.md            # Qualidade e reconciliação do ETL (cidades)
+│   ├── data_profile_dc.md         # Qualidade do painel do Modelo 2 (data centers)
+│   ├── relatorio_modelo1_cidades.md
+│   ├── relatorio_validacao_v6.md
+│   ├── modelo1_ridge_demanda_cidade.joblib
+│   ├── modelo2_fator_sazonal_v6.joblib
+│   ├── fator_sazonal_parametros_v6.json
 │   └── figuras/
-├── docs/mentoria/                # Contexto e decisões da mentoria
+├── docs/
+│   ├── eldorado_dados_base.md     # Dossiê oficial auditado de Eldorado do Sul (IBGE, SINISA, PRAE Corsan)
+│   └── mentoria/                  # Contexto e decisões da mentoria
+├── COMO_CONTRIBUIR.md             # Guia rápido da equipe (GitHub Issues + IA + PR)
 ├── requirements.txt
 └── README.md
 ```
@@ -152,18 +173,18 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
-python src/etl.py                 # Etapa 1 (usa o cache em data/raw/cache_*)
-python src/etl.py --refresh-cache # Opcional: baixa de novo OWRD, NOAA e Census
-python src/preparar_modelo2.py    # Monta data/processed/panel_datacenters_sazonal.csv + reports/data_profile_dc.md
-python src/train.py               # Etapa 2: treina e salva as métricas em reports/
+python src/etl.py                   # Etapa 1 (usa cache em data/raw/cache_*)
+python src/train_demanda_cidade.py  # Bloco A (Modelo 1): demanda urbana + P90
+python src/preparar_modelo2.py      # Monta data/processed/panel_datacenters_sazonal.csv
+python src/executar_pipeline.py     # Bloco B (Modelo 2 v6): treino, relatório e gráficos
 ```
 
 ---
 
-## Próximas etapas
+## Próximas etapas (MVP 14/12 · Entrega 18/12)
 
-1. **Validação cruzada entre climas:** treinar em The Dalles (clima seco) e testar em Virgínia e Loudoun (clima úmido), mantendo cada local fora do treino. Responde à tensão central do projeto: *um caso medido num clima seco basta para estimar um data center num clima mais úmido?*
-2. **Modelo de demanda urbana (bloco A):** treinar com as 2.456 linhas limpas (baseline, `RidgeCV` e árvore rasa), com validação temporal, Leave-One-City-Out e validação externa em The Dalles.
-3. **Ficha Técnica (`src/ficha_tecnica.py`):** combinar demanda urbana, fator sazonal e a fórmula física do data center em um cálculo parametrizado por cidade, com saída em faixas por cenário de resfriamento.
-4. **Aplicação ao primeiro caso:** preencher a Ficha com os dados de Eldorado do Sul quando a capacidade local estiver disponível; se não houver dado público, apresentar as premissas declaradas.
-5. **Dashboard (opcional):** Streamlit lendo apenas resultados pré-calculados. Prioridade menor que a Ficha Técnica.
+1. **Ficha Técnica (`src/ficha_tecnica.py` — Issues `#3` e `#4`):** reconciliar a régua de capacidade de The Dalles (`ficha_the_dalles.csv`) e gerar os cenários físicos de Eldorado do Sul (`ficha_eldorado.csv`, SIGUA vs. Lago Guaíba).
+2. **Checklist de 1 página para prefeituras (Issue `#5`):** síntese prática em linguagem simples baseada nas lacunas reais encontradas em The Dalles e Eldorado do Sul.
+3. **Higiene final e atualização pós-Ficha Técnica (Issues `#6` e `#7`):** incluir resultados finais da Ficha Técnica no README, limpar artefatos legados (`v4`/`v5`) e atualizar `reports/figuras/README.md`.
+4. **Dashboard fino em Streamlit (`app.py` — Issue `#8`, opcional):** apenas se sobrar tempo após a Ficha Técnica, lendo somente CSVs pré-calculados.
+5. **Apresentação e ensaio da banca (Issues `#9` e `#10`, 15–18/12):** roteiro de slides, gráficos finais, prints de backup e ensaio geral.

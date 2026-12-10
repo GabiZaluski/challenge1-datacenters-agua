@@ -1,0 +1,7 @@
+variavel,importancia_rf_virginia_temporal
+hot_days,0.427
+temperature_mean,0.3303
+temperature_max,0.1903
+precipitation_sum,0.0484
+mes_sin,0.0023
+mes_cos,0.0017

@@ -1,0 +1,14 @@
+{
+  "linhas_brutas": 2484,
+  "linhas_usaveis_total": 1723,
+  "linhas_virginia_treino": 1507,
+  "sites_virginia_treino": 54,
+  "linhas_dalles_treino": 156,
+  "sites_dalles_treino": [
+    "columbia_rd",
+    "taylor_lake"
+  ],
+  "linhas_loudoun_externa": 60,
+  "columbia_rd_reforma_barradas": 19,
+  "columbia_rd_reforma_no_treino": 0
+}

@@ -1,0 +1,437 @@
+{
+  "versao": "v6",
+  "data_treino": "2026-12-10",
+  "alvo": "fator_sazonal",
+  "feats_clima": [
+    "temperature_mean",
+    "temp_mean_sq",
+    "temperature_max",
+    "hot_days",
+    "precipitation_sum"
+  ],
+  "feats_harmonizado": [
+    "temperature_mean",
+    "temperature_max",
+    "hot_days",
+    "precipitation_sum",
+    "mes_sin",
+    "mes_cos"
+  ],
+  "n_treino_continuo": 382,
+  "curvas_mensais_referencia": {
+    "the_dalles_continuo": {
+      "1": {
+        "media": 0.6618,
+        "mediana": 0.6779,
+        "p90": 0.7553,
+        "n": 13
+      },
+      "2": {
+        "media": 0.6839,
+        "mediana": 0.6806,
+        "p90": 0.7735,
+        "n": 13
+      },
+      "3": {
+        "media": 0.7295,
+        "mediana": 0.7353,
+        "p90": 0.8141,
+        "n": 13
+      },
+      "4": {
+        "media": 0.8348,
+        "mediana": 0.8607,
+        "p90": 0.8787,
+        "n": 13
+      },
+      "5": {
+        "media": 0.9852,
+        "mediana": 0.9787,
+        "p90": 1.0836,
+        "n": 13
+      },
+      "6": {
+        "media": 1.2016,
+        "mediana": 1.218,
+        "p90": 1.3547,
+        "n": 13
+      },
+      "7": {
+        "media": 1.5188,
+        "mediana": 1.4862,
+        "p90": 1.6602,
+        "n": 13
+      },
+      "8": {
+        "media": 1.5359,
+        "mediana": 1.5707,
+        "p90": 1.6105,
+        "n": 13
+      },
+      "9": {
+        "media": 1.289,
+        "mediana": 1.267,
+        "p90": 1.401,
+        "n": 13
+      },
+      "10": {
+        "media": 0.984,
+        "mediana": 1.0066,
+        "p90": 1.0838,
+        "n": 13
+      },
+      "11": {
+        "media": 0.7928,
+        "mediana": 0.8352,
+        "p90": 0.8899,
+        "n": 13
+      },
+      "12": {
+        "media": 0.7826,
+        "mediana": 0.7904,
+        "p90": 0.862,
+        "n": 13
+      }
+    },
+    "loudoun_externa_continuo": {
+      "1": {
+        "media": 0.4906,
+        "mediana": 0.5145,
+        "p90": 0.5287,
+        "n": 5
+      },
+      "2": {
+        "media": 0.5824,
+        "mediana": 0.4958,
+        "p90": 0.7846,
+        "n": 5
+      },
+      "3": {
+        "media": 0.4864,
+        "mediana": 0.501,
+        "p90": 0.5445,
+        "n": 5
+      },
+      "4": {
+        "media": 0.6338,
+        "mediana": 0.6243,
+        "p90": 0.6591,
+        "n": 5
+      },
+      "5": {
+        "media": 0.7422,
+        "mediana": 0.7437,
+        "p90": 0.8774,
+        "n": 5
+      },
+      "6": {
+        "media": 1.0094,
+        "mediana": 1.028,
+        "p90": 1.1173,
+        "n": 5
+      },
+      "7": {
+        "media": 1.4538,
+        "mediana": 1.5148,
+        "p90": 1.5709,
+        "n": 5
+      },
+      "8": {
+        "media": 1.966,
+        "mediana": 1.9009,
+        "p90": 2.1908,
+        "n": 5
+      },
+      "9": {
+        "media": 1.8455,
+        "mediana": 1.9276,
+        "p90": 1.98,
+        "n": 5
+      },
+      "10": {
+        "media": 1.3046,
+        "mediana": 1.3185,
+        "p90": 1.3667,
+        "n": 5
+      },
+      "11": {
+        "media": 0.8321,
+        "mediana": 0.8459,
+        "p90": 0.8579,
+        "n": 5
+      },
+      "12": {
+        "media": 0.6532,
+        "mediana": 0.6793,
+        "p90": 0.7144,
+        "n": 5
+      }
+    },
+    "virginia_continuo_moderado": {
+      "1": {
+        "media": 0.7204,
+        "mediana": 0.6258,
+        "p90": 1.1351,
+        "n": 17
+      },
+      "2": {
+        "media": 0.9837,
+        "mediana": 0.7857,
+        "p90": 1.5513,
+        "n": 19
+      },
+      "3": {
+        "media": 0.7144,
+        "mediana": 0.7559,
+        "p90": 0.9791,
+        "n": 19
+      },
+      "4": {
+        "media": 0.8942,
+        "mediana": 0.8988,
+        "p90": 1.3148,
+        "n": 19
+      },
+      "5": {
+        "media": 0.913,
+        "mediana": 0.9637,
+        "p90": 1.1919,
+        "n": 19
+      },
+      "6": {
+        "media": 1.4648,
+        "mediana": 1.3536,
+        "p90": 2.3887,
+        "n": 19
+      },
+      "7": {
+        "media": 1.571,
+        "mediana": 1.4464,
+        "p90": 1.9979,
+        "n": 19
+      },
+      "8": {
+        "media": 1.4513,
+        "mediana": 1.3373,
+        "p90": 1.8919,
+        "n": 19
+      },
+      "9": {
+        "media": 1.2963,
+        "mediana": 1.1823,
+        "p90": 2.1544,
+        "n": 19
+      },
+      "10": {
+        "media": 0.9282,
+        "mediana": 0.9533,
+        "p90": 1.5647,
+        "n": 19
+      },
+      "11": {
+        "media": 0.6072,
+        "mediana": 0.6841,
+        "p90": 0.8919,
+        "n": 19
+      },
+      "12": {
+        "media": 0.5298,
+        "mediana": 0.494,
+        "p90": 0.8989,
+        "n": 19
+      }
+    },
+    "virginia_verao_liga_desliga": {
+      "1": {
+        "media": 0.0548,
+        "mediana": 0.0308,
+        "p90": 0.101,
+        "n": 78
+      },
+      "2": {
+        "media": 0.0588,
+        "mediana": 0.0367,
+        "p90": 0.0977,
+        "n": 82
+      },
+      "3": {
+        "media": 0.3035,
+        "mediana": 0.1175,
+        "p90": 0.7924,
+        "n": 81
+      },
+      "4": {
+        "media": 1.037,
+        "mediana": 0.9099,
+        "p90": 1.7038,
+        "n": 81
+      },
+      "5": {
+        "media": 0.7093,
+        "mediana": 0.6368,
+        "p90": 1.118,
+        "n": 82
+      },
+      "6": {
+        "media": 2.8304,
+        "mediana": 2.9677,
+        "p90": 4.1358,
+        "n": 82
+      },
+      "7": {
+        "media": 3.6868,
+        "mediana": 3.6616,
+        "p90": 4.7986,
+        "n": 82
+      },
+      "8": {
+        "media": 2.0516,
+        "mediana": 1.8155,
+        "p90": 3.2403,
+        "n": 81
+      },
+      "9": {
+        "media": 0.8954,
+        "mediana": 0.7981,
+        "p90": 1.7022,
+        "n": 82
+      },
+      "10": {
+        "media": 0.2048,
+        "mediana": 0.1192,
+        "p90": 0.4717,
+        "n": 81
+      },
+      "11": {
+        "media": 0.1052,
+        "mediana": 0.0469,
+        "p90": 0.2289,
+        "n": 82
+      },
+      "12": {
+        "media": 0.0601,
+        "mediana": 0.0324,
+        "p90": 0.112,
+        "n": 80
+      }
+    },
+    "virginia_plano": {
+      "1": {
+        "media": 1.0092,
+        "mediana": 1.0772,
+        "p90": 1.7748,
+        "n": 21
+      },
+      "2": {
+        "media": 1.1489,
+        "mediana": 1.1842,
+        "p90": 1.5413,
+        "n": 26
+      },
+      "3": {
+        "media": 0.9333,
+        "mediana": 0.9373,
+        "p90": 1.4012,
+        "n": 26
+      },
+      "4": {
+        "media": 1.0235,
+        "mediana": 0.9337,
+        "p90": 1.3513,
+        "n": 26
+      },
+      "5": {
+        "media": 1.0211,
+        "mediana": 0.8749,
+        "p90": 1.3076,
+        "n": 26
+      },
+      "6": {
+        "media": 1.1088,
+        "mediana": 0.8957,
+        "p90": 1.5887,
+        "n": 26
+      },
+      "7": {
+        "media": 0.7755,
+        "mediana": 0.7639,
+        "p90": 1.0864,
+        "n": 26
+      },
+      "8": {
+        "media": 0.8386,
+        "mediana": 0.6651,
+        "p90": 1.4421,
+        "n": 26
+      },
+      "9": {
+        "media": 0.7565,
+        "mediana": 0.774,
+        "p90": 1.0164,
+        "n": 26
+      },
+      "10": {
+        "media": 0.9285,
+        "mediana": 0.8241,
+        "p90": 1.4463,
+        "n": 26
+      },
+      "11": {
+        "media": 1.1221,
+        "mediana": 0.9623,
+        "p90": 1.9307,
+        "n": 26
+      },
+      "12": {
+        "media": 1.2804,
+        "mediana": 1.2396,
+        "p90": 1.988,
+        "n": 26
+      }
+    }
+  },
+  "picos_verao_referencia": {
+    "the_dalles_continuo": {
+      "media_verao": 1.4188,
+      "mediana_verao": 1.4696,
+      "p90_verao": 1.6032,
+      "max_mensal_medio": 1.5359
+    },
+    "loudoun_externa_continuo": {
+      "media_verao": 1.4764,
+      "mediana_verao": 1.5148,
+      "p90_verao": 1.9432,
+      "max_mensal_medio": 1.966
+    },
+    "virginia_continuo_moderado": {
+      "media_verao": 1.4957,
+      "mediana_verao": 1.3882,
+      "p90_verao": 2.1379,
+      "max_mensal_medio": 1.571
+    },
+    "virginia_verao_liga_desliga": {
+      "media_verao": 2.8595,
+      "mediana_verao": 2.9981,
+      "p90_verao": 4.3152,
+      "max_mensal_medio": 3.6868
+    }
+  },
+  "nota_uso_bloco_c": "Para cidades do Hemisferio Norte (The Dalles), usar modelo_continuo_harmonizado ou modelo_continuo_clima (clip >= 0.1). Para Hemisferio Sul (Eldorado do Sul), usar exclusivamente modelo_continuo_clima (sem mes_sin/mes_cos do HN) ou a faixa de pico de verao de picos_verao_referencia como sensibilidade fisica.",
+  "ridge_continuo_clima_alpha": 0.464158883361278,
+  "ridge_continuo_clima_coefs": {
+    "temperature_mean": -0.2664,
+    "temp_mean_sq": 0.5939,
+    "temperature_max": 0.0152,
+    "hot_days": -0.047,
+    "precipitation_sum": -0.0037
+  },
+  "ridge_continuo_harmonizado_alpha": 34.80700588428413,
+  "ridge_continuo_harmonizado_coefs": {
+    "temperature_mean": 0.0638,
+    "temperature_max": 0.0218,
+    "hot_days": 0.1215,
+    "precipitation_sum": 0.0234,
+    "mes_sin": -0.0773,
+    "mes_cos": -0.0803
+  }
+}

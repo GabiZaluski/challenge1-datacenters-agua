@@ -101,6 +101,36 @@ Principais resultados da v6:
   - **Heterogeneidade de regimes:** misturar os 3 regimes da Virgínia derruba a transferência para locais contínuos (em Loudoun, erro de `0,488–0,515`, pior que constante `1,0`). Separar por `regime_site` reduz o erro pela metade em Loudoun (`0,268–0,282`), reduz **5×** em The Dalles (`0,0849`) e gera ganho de `+28,0%` em `verao_liga_desliga`.
 - **Artefatos:** `reports/modelo2_fator_sazonal_v6.joblib`, `reports/fator_sazonal_parametros_v6.json` e relatório completo em [reports/relatorio_validacao_v6.md](reports/relatorio_validacao_v6.md).
 
+### Ficha Técnica — resultados atuais (`src/ficha_tecnica.py`)
+
+A Ficha Técnica combina os blocos A e B e gera três arquivos em `reports/`:
+
+- `ficha_the_dalles.csv`: 12 meses × 6 cenários de WUE.
+- `ficha_eldorado.csv`: 4 cargas × 6 WUE × 2 fatores sazonais.
+- `ficha_tecnica_resumo.md`: síntese para leitura rápida.
+
+**The Dalles (validação):** capacidade considerada de `9,9 MGD` = `37.475,6 m³/dia`; demanda urbana pela captação mensal observada (média e P90); fator sazonal P90 da curva `the_dalles_continuo` (v6).
+
+| Indicador | Valor |
+|---|---:|
+| Limite com WUE `1,80 L/kWh` no mês crítico (junho) | **`141,8 MW`** |
+| Limite com WUE `1,80 L/kWh` no melhor mês (março) | **`694,8 MW`** |
+
+**Eldorado do Sul (cenários físicos):** demanda urbana de referência de `6.886 m³/dia`; SIGUA com `31.968 m³/dia` de projeto e `45.360 m³/dia` em operação (`141,9%` do projeto); Lago Guaíba com `25.274.592 m³/dia` outorgáveis.
+
+| Cenário | Demanda do data center | Comparação |
+|---|---:|---:|
+| `1.800 MW`, WUE `0,05 L/kWh` | `2.160 m³/dia` | `31,4%` do consumo urbano |
+| `1.800 MW`, WUE `1,80 L/kWh` | `77.760 m³/dia` | `1.129,2%` do consumo urbano; `171,4%` do SIGUA atual |
+
+**Como rodar:**
+
+```bash
+python src/ficha_tecnica.py
+```
+
+**Limitação:** em The Dalles, cada mês tem poucas observações, então o P90 fica próximo do máximo observado. O resultado é conservador, mas sensível a poucos pontos. Em Eldorado, os números são cenários físicos, não previsão mensal de ML.
+
 ---
 
 ## Limitações declaradas
@@ -177,13 +207,14 @@ python src/etl.py                   # Etapa 1 (usa cache em data/raw/cache_*)
 python src/train_demanda_cidade.py  # Bloco A (Modelo 1): demanda urbana + P90
 python src/preparar_modelo2.py      # Monta data/processed/panel_datacenters_sazonal.csv
 python src/executar_pipeline.py     # Bloco B (Modelo 2 v6): treino, relatório e gráficos
+python src/ficha_tecnica.py         # Ficha Técnica: The Dalles + Eldorado do Sul
 ```
 
 ---
 
 ## Próximas etapas (MVP 14/12 · Entrega 18/12)
 
-1. **Ficha Técnica (`src/ficha_tecnica.py` — Issues `#3` e `#4`):** reconciliar a régua de capacidade de The Dalles (`ficha_the_dalles.csv`) e gerar os cenários físicos de Eldorado do Sul (`ficha_eldorado.csv`, SIGUA vs. Lago Guaíba).
+1. **Ficha Técnica (concluída):** reconciliar a régua de capacidade de The Dalles (`ficha_the_dalles.csv`) e gerar os cenários físicos de Eldorado do Sul (`ficha_eldorado.csv`, SIGUA vs. Lago Guaíba). Resultados em `reports/ficha_tecnica_resumo.md`.
 2. **Checklist de 1 página para prefeituras (Issue `#5`):** síntese prática em linguagem simples baseada nas lacunas reais encontradas em The Dalles e Eldorado do Sul.
 3. **Higiene final e atualização pós-Ficha Técnica (Issues `#6` e `#7`):** incluir resultados finais da Ficha Técnica no README, limpar artefatos legados (`v4`/`v5`) e atualizar `reports/figuras/README.md`.
 4. **Dashboard fino em Streamlit (`app.py` — Issue `#8`, opcional):** apenas se sobrar tempo após a Ficha Técnica, lendo somente CSVs pré-calculados.

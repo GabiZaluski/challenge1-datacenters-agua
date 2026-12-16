@@ -171,36 +171,46 @@ Dossiê em [`docs/eldorado_dados_base.md`](docs/eldorado_dados_base.md) e série
 
 ```text
 challenge1-datacenters-agua/
+├── notebooks/
+│   └── 01_eda_datacenters_agua.ipynb  # Notebook de EDA com visualizações e conclusões
 ├── src/
-│   ├── etl.py                     # Etapa 1: OWRD + NOAA + US Census + The Dalles + WUE
-│   ├── train_demanda_cidade.py    # Bloco A: demanda urbana (RidgeCV + P90)
-│   ├── preparar_modelo2.py        # Painel harmonizado do Modelo 2
-│   ├── train.py                   # Bloco B: fator sazonal v6
-│   ├── relatorio_validacao.py     # Relatório da v6
-│   ├── gerar_graficos.py          # Figuras da v6
-│   ├── executar_pipeline.py       # Pipeline da v6
-│   ├── ficha_tecnica.py           # Bloco C: Ficha Técnica
-│   └── gerar_figuras_ficha.py     # Figuras finais e prints de backup da apresentação
-├── app.py                         # Dashboard fino em Streamlit (100% offline sobre CSVs)
+│   ├── etl.py                         # Etapa 1: OWRD + NOAA + US Census + The Dalles + WUE
+│   ├── train_demanda_cidade.py        # Bloco A: demanda urbana (RidgeCV + P90)
+│   ├── preparar_modelo2.py            # Painel harmonizado do Modelo 2
+│   ├── train.py                       # Bloco B: fator sazonal v6
+│   ├── relatorio_validacao.py         # Relatório da v6
+│   ├── gerar_graficos.py              # Figuras da v6
+│   ├── executar_pipeline.py           # Pipeline da v6
+│   ├── ficha_tecnica.py               # Bloco C: Ficha Técnica
+│   ├── gerar_figuras_ficha.py         # Figuras finais e prints de backup
+│   ├── gerar_diagrama_arquitetura.py  # Diagrama visual da arquitetura
+│   ├── gerar_apresentacao_final.py    # Gerador do PowerPoint final (10 slides)
+│   └── registrar_mlflow.py            # Exportador opcional de experimentos para MLflow
+├── app.py                             # Dashboard fino em Streamlit (100% offline sobre CSVs)
 ├── data/
-│   ├── raw/                       # Dados brutos
-│   └── processed/                 # Painéis limpos
+│   ├── raw/                           # Dados brutos
+│   └── processed/                     # Painéis limpos
 ├── reports/
 │   ├── data_profile.md
 │   ├── data_profile_dc.md
+│   ├── registro_experimentos.md       # Registro consolidado de experimentos (v4 -> v6 + Modelo 1)
 │   ├── relatorio_modelo1_cidades.md
 │   ├── relatorio_validacao_v6.md
 │   ├── ficha_the_dalles.csv
 │   ├── ficha_eldorado.csv
 │   ├── ficha_tecnica_resumo.md
-│   ├── apresentacao_mentores_data_centers_agua.pptx
-│   └── figuras/                   # Figuras + backup_apresentacao/
+│   ├── apresentacao_final_challenge1.pptx
+│   └── figuras/                       # Figuras + backup_apresentacao/ + slides_final/
 ├── docs/
+│   ├── ARQUITETURA.md                 # Diagrama de arquitetura (Mermaid + PNG)
+│   ├── arquitetura_solucao.png        # Representação visual da arquitetura
+│   ├── MODEL_CARD.md                  # Model Card formal (Modelos 1 e 2 v6)
 │   ├── eldorado_dados_base.md
 │   ├── checklist_prefeituras.md
-│   ├── apresentacao.md            # Estrutura slide a slide + divisão da equipe
-│   ├── roteiro_apresentacao.md    # Roteiro de fala natural + FAQ da banca
-│   ├── relatorio_dados_e_metodologia.md  # Auditoria completa de dados e MLflow
+│   ├── apresentacao.md                # Estrutura dos 10 slides (7 min)
+│   ├── roteiro_apresentacao.md        # Roteiro cronometrado + roteiro vídeo + FAQ
+│   ├── relatorio_dados_e_metodologia.md  # Documentação completa dos dados e MLflow
+│   ├── artefatos/                     # Documentação CBL atualizada
 │   └── mentoria/
 ├── COMO_CONTRIBUIR.md
 ├── requirements.txt
@@ -229,11 +239,17 @@ Alternativa para o Bloco B: `python src/executar_pipeline.py` roda treino, relat
 
 ---
 
-## Entregáveis Finais (18/12/2026)
+## Mapa dos Entregáveis Técnicos (RIA | Challenge 01)
 
-- **Apresentação final (PowerPoint 10 slides · 7 min + estrutura):** [`reports/apresentacao_final_challenge1.pptx`](reports/apresentacao_final_challenge1.pptx) *(gerado por [`src/gerar_apresentacao_final.py`](src/gerar_apresentacao_final.py))* e [`docs/apresentacao.md`](docs/apresentacao.md).
-- **Roteiro de fala + FAQ da banca:** [`docs/roteiro_apresentacao.md`](docs/roteiro_apresentacao.md).
-- **Relatório detalhado de dados, origem e MLflow:** [`docs/relatorio_dados_e_metodologia.md`](docs/relatorio_dados_e_metodologia.md).
-- **Checklist para prefeituras (1 página):** [`docs/checklist_prefeituras.md`](docs/checklist_prefeituras.md).
-- **Dashboard interativo offline:** [`app.py`](app.py) (`streamlit run app.py`).
-- **Figuras finais e prints de backup:** [`reports/figuras/README.md`](reports/figuras/README.md) e `reports/figuras/backup_apresentacao/`.
+| Item solicitado | Localização no repositório |
+|---|---|
+| **README.md** | [`README.md`](README.md) (contextualização, tecnologias e reprodução) |
+| **Notebook de EDA** | [`notebooks/01_eda_datacenters_agua.ipynb`](notebooks/01_eda_datacenters_agua.ipynb) |
+| **Documentação dos dados** | [`docs/relatorio_dados_e_metodologia.md`](docs/relatorio_dados_e_metodologia.md), [`docs/eldorado_dados_base.md`](docs/eldorado_dados_base.md), [`reports/data_profile.md`](reports/data_profile.md), [`reports/data_profile_dc.md`](reports/data_profile_dc.md) |
+| **Pipeline de Machine Learning** | [`src/etl.py`](src/etl.py), [`src/train_demanda_cidade.py`](src/train_demanda_cidade.py), [`src/preparar_modelo2.py`](src/preparar_modelo2.py), [`src/train.py`](src/train.py), [`src/ficha_tecnica.py`](src/ficha_tecnica.py) |
+| **Registro de experimentos** | [`reports/registro_experimentos.md`](reports/registro_experimentos.md) + CSVs/JSONs versionados + exportador opcional [`src/registrar_mlflow.py`](src/registrar_mlflow.py) |
+| **Model Card** | [`docs/MODEL_CARD.md`](docs/MODEL_CARD.md) |
+| **Diagrama de arquitetura** | [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md) e [`docs/arquitetura_solucao.png`](docs/arquitetura_solucao.png) |
+| **Protótipo funcional** | [`app.py`](app.py) (`streamlit run app.py`) + [`docs/checklist_prefeituras.md`](docs/checklist_prefeituras.md) |
+| **Apresentação Final (7 min) + Roteiro** | [`reports/apresentacao_final_challenge1.pptx`](reports/apresentacao_final_challenge1.pptx), [`docs/apresentacao.md`](docs/apresentacao.md) e [`docs/roteiro_apresentacao.md`](docs/roteiro_apresentacao.md) |
+| **Documentação CBL** | `docs/artefatos/` |

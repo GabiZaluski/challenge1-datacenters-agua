@@ -43,8 +43,30 @@ flowchart LR
 
 ## Responsabilidade de Cada Camada
 
-1. **Ingestão e Fontes (`data/raw/`):** coleta de séries públicas oficiais sem geração de dados sintéticos.
-2. **ETL e Auditoria (`src/etl.py`, `src/preparar_modelo2.py`):** conversão exata de unidades, harmonização climática via Open-Meteo, detecção de anomalias (marcadas/separadas em arquivos de auditoria, nunca apagadas silenciosamente) e geração dos relatórios `reports/data_profile.md` e `reports/data_profile_dc.md`.
+1. **Ingestão e Fontes (`data/raw/`):** coleta de séries públicas oficiais sem geração de dados sintéticos (OWRD, NOAA, US Census, Open-Meteo, IBGE, SINISA, PRAE Corsan e SEMA).
+2. **ETL e Auditoria (`src/etl.py`, `src/preparar_modelo2.py`):** conversão exata de unidades, harmonização climática via Open-Meteo, detecção de anomalias (anos incompletos, reformas, rampas e lacunas marcadas/separadas em arquivos de auditoria, nunca apagadas silenciosamente) e geração dos relatórios `reports/data_profile.md` e `reports/data_profile_dc.md`.
 3. **Modelagem e Registro (`src/train_demanda_cidade.py`, `src/train.py`):** treino e validação sem vazamento (`TimeSeriesSplit`, `LOCO`, `GroupKFold` por `site_id`, holdouts externos em The Dalles e Loudoun), salvando artefatos `.joblib`, métricas CSV, parâmetros JSON e relatórios Markdown versionados no Git (com exportador opcional `src/registrar_mlflow.py`).
 4. **Ficha Técnica (`src/ficha_tecnica.py`):** integra os blocos de ML com a fórmula física (`WUE × MW × 24 × fator_sazonal`) e limites locais de infraestrutura (ETA/rede vs. manancial), gerando os CSVs pré-calculados em `reports/`.
 5. **Camada de Consumo (`app.py`, `docs/checklist_prefeituras.md`, `reports/apresentacao_final_challenge1.pptx`):** interface leve e 100% offline para gestores públicos e apresentação.
+
+## Componentes do Pipeline
+
+| Componente | Arquivo | Função |
+|---|---|---|
+| ETL (Cidades e WUE) | `src/etl.py` | Coleta, limpeza, auditoria e reconciliação das fontes públicas |
+| Modelo 1 (Bloco A) | `src/train_demanda_cidade.py` | Estima a demanda urbana mensal com correção de Duan e margem P90 |
+| Preparação do Modelo 2 | `src/preparar_modelo2.py` | Harmoniza clima via Open-Meteo, calcula fator sazonal, flags e regimes |
+| Modelo 2 v6 (Bloco B) | `src/train.py` | Treina e valida o fator sazonal (`RidgeCV`, `RandomForest`, regressão linear) |
+| Relatórios v6 | `src/relatorio_validacao.py` | Gera métricas consolidadas e `reports/relatorio_validacao_v6.md` |
+| Figuras v6 | `src/gerar_graficos.py` | Gera gráficos de desempenho e diagnóstico do Modelo 2 |
+| Ficha Técnica (Bloco C) | `src/ficha_tecnica.py` | Combina demanda urbana, fator sazonal, WUE e capacidade local (`MW_max`, folga e semáforo) |
+| Figuras finais e Diagrama | `src/gerar_figuras_ficha.py`, `src/gerar_diagrama_arquitetura.py` | Gera gráficos finais, backups visuais e `docs/arquitetura_solucao.png` |
+| Dashboard | `app.py` | Visualização interativa 100% offline sobre os CSVs pré-calculados |
+| Checklist | `docs/checklist_prefeituras.md` | Triagem rápida de 1 página para prefeituras e órgãos licenciadores |
+
+## Implantação e Execução
+
+- **Execução local e 100% offline:** sem dependência de servidor externo de tracking ou APIs em tempo de uso.
+- **Rastreabilidade versionada:** dados processados, métricas (CSV/JSON), relatórios (Markdown) e modelos (`.joblib`) versionados no Git (`v4` → `v5` → `v6`), com exportador opcional `src/registrar_mlflow.py`.
+- **Dashboard desacoplado do treino:** `app.py` lê exclusivamente os CSVs pré-calculados em `reports/`, garantindo carga inicial `< 2s` e estabilidade em demonstração.
+- **Reprodução completa:** documentada passo a passo no [`README.md`](../README.md).

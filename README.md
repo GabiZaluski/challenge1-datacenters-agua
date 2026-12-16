@@ -231,7 +231,7 @@ Alternativa para o Bloco B: `python src/executar_pipeline.py` roda treino, relat
 
 ## Entregáveis Finais (18/12/2026)
 
-- **Apresentação (deck + estrutura):** [`reports/apresentacao_mentores_data_centers_agua.pptx`](reports/apresentacao_mentores_data_centers_agua.pptx) e [`docs/apresentacao.md`](docs/apresentacao.md).
+- **Apresentação final (PowerPoint 10 slides · 7 min + estrutura):** [`reports/apresentacao_final_challenge1.pptx`](reports/apresentacao_final_challenge1.pptx) *(gerado por [`src/gerar_apresentacao_final.py`](src/gerar_apresentacao_final.py))* e [`docs/apresentacao.md`](docs/apresentacao.md).
 - **Roteiro de fala + FAQ da banca:** [`docs/roteiro_apresentacao.md`](docs/roteiro_apresentacao.md).
 - **Relatório detalhado de dados, origem e MLflow:** [`docs/relatorio_dados_e_metodologia.md`](docs/relatorio_dados_e_metodologia.md).
 - **Checklist para prefeituras (1 página):** [`docs/checklist_prefeituras.md`](docs/checklist_prefeituras.md).

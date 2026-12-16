@@ -3,7 +3,7 @@
 > **Pergunta essencial:** *"Dada uma cidade qualquer, ela tem capacidade hídrica para suportar um data center do tamanho e do tipo de resfriamento previstos, sem comprometer o próprio abastecimento?"*
 
 **Equipe:** Alan, Antonio, Charles, Gabriel e Marla · **Entrega:** 18/12/2026  
-**Como contribuir:** [COMO_CONTRIBUIR.md](COMO_CONTRIBUIR.md) · **Tarefas:** [GitHub Issues](https://github.com/GabiZaluski/challenge1-datacenters-agua/issues)
+**Como contribuir:** [COMO_CONTRIBUIR.md](COMO_CONTRIBUIR.md) · **Guia simples passo a passo:** [docs/GUIA_SIMPLES_DO_PROJETO.md](docs/GUIA_SIMPLES_DO_PROJETO.md) · **Tarefas:** [GitHub Issues](https://github.com/GabiZaluski/challenge1-datacenters-agua/issues)
 
 ---
 
@@ -202,6 +202,7 @@ challenge1-datacenters-agua/
 │   ├── apresentacao_final_challenge1.pptx
 │   └── figuras/                       # Figuras + backup_apresentacao/ + slides_final/
 ├── docs/
+│   ├── GUIA_SIMPLES_DO_PROJETO.md     # Explicação simples passo a passo para a equipe
 │   ├── ARQUITETURA.md                 # Diagrama de arquitetura (Mermaid + PNG)
 │   ├── arquitetura_solucao.png        # Representação visual da arquitetura
 │   ├── MODEL_CARD.md                  # Model Card formal (Modelos 1 e 2 v6)

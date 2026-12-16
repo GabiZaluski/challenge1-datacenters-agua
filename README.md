@@ -47,7 +47,7 @@ Folga = Capacidade do sistema − (Demanda da cidade + Demanda_DC)
 
 ---
 
-## O que já está pronto
+## Pipeline e Resultados Finais
 
 ### Etapa 1 — ETL e refinamento (`src/etl.py`)
 
@@ -120,6 +120,20 @@ Gera:
 ### Degrau 7 — Checklist para prefeituras
 
 O checklist de uma página está em [`docs/checklist_prefeituras.md`](docs/checklist_prefeituras.md). Ele organiza dados mínimos, 10 perguntas de triagem, conta rápida, semáforo e sinais de alerta. É uma ferramenta de triagem, não substitui projeto, outorga ou licenciamento.
+
+### Dashboard interativo (`app.py`)
+
+Painel fino em Streamlit (`streamlit run app.py`) que lê **exclusivamente** os CSVs pré-calculados em `reports/` (`100%` offline, sem treino ao vivo e com carga inicial `< 2s`). Possui duas abas interativas:
+- **The Dalles (validado por ML / OWRD):** seletor de WUE, demanda mensal (média e P90) vs. capacidade (`9,9 MGD`) e `MW_max` com destaque do mês crítico.
+- **Eldorado do Sul (cenários físicos):** seletores de carga (`54` a `5.000 MW`), WUE e fator sazonal, destacando o contraste entre **SIGUA saturado (`141,9%` do projeto, `0 MW` de folga)** e **Lago Guaíba (`25,27 milhões m³/dia` outorgáveis)**.
+
+---
+
+## Transparência: Origem dos Dados e Rastreabilidade
+
+- **Dados 100% reais (zero dados sintéticos):** todos os dados de treino e validação (`2.456` meses do Oregon, `348` meses de The Dalles, `1.507` meses da Virgínia, `60` meses de Loudoun, `35` benchmarks de WUE e dados oficiais de Eldorado do Sul) vêm de fontes públicas reais. Onde não há série mensal pública (caso de Eldorado do Sul), o projeto utiliza **cenários físicos paramétricos** (`WUE × MW × 24`), explicitamente rotulados como `CENARIO FISICO (sem ML mensal validado)`.
+- **Por que não utilizamos MLflow:** os modelos são leves em `scikit-learn` (treinam em segundos em CPU local) e a rastreabilidade completa foi garantida via **Git + artefatos versionados** (`v4` → `v5` → `v6` em CSV, JSON, Markdown e `.joblib`), permitindo reprodução 100% offline sem servidor de tracking externo.
+- Detalhamento completo em [`docs/relatorio_dados_e_metodologia.md`](docs/relatorio_dados_e_metodologia.md).
 
 ---
 
@@ -215,10 +229,11 @@ Alternativa para o Bloco B: `python src/executar_pipeline.py` roda treino, relat
 
 ---
 
-## Entregáveis finais da entrega (18/12/2026)
+## Entregáveis Finais (18/12/2026)
 
 - **Apresentação (deck + estrutura):** [`reports/apresentacao_mentores_data_centers_agua.pptx`](reports/apresentacao_mentores_data_centers_agua.pptx) e [`docs/apresentacao.md`](docs/apresentacao.md).
 - **Roteiro de fala + FAQ da banca:** [`docs/roteiro_apresentacao.md`](docs/roteiro_apresentacao.md).
 - **Relatório detalhado de dados, origem e MLflow:** [`docs/relatorio_dados_e_metodologia.md`](docs/relatorio_dados_e_metodologia.md).
+- **Checklist para prefeituras (1 página):** [`docs/checklist_prefeituras.md`](docs/checklist_prefeituras.md).
 - **Dashboard interativo offline:** [`app.py`](app.py) (`streamlit run app.py`).
-- **Prints de backup em alta resolução:** `reports/figuras/backup_apresentacao/`.
+- **Figuras finais e prints de backup:** [`reports/figuras/README.md`](reports/figuras/README.md) e `reports/figuras/backup_apresentacao/`.

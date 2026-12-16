@@ -9,6 +9,10 @@
 | `grafico_desempenho_por_regime_v6.png` | `src/gerar_graficos.py` | Modelo global vs. especialistas por regime. |
 | `modelo1_the_dalles_real_vs_previsto.png` | `src/train_demanda_cidade.py` | Demanda real e prevista em The Dalles. |
 | `modelo1_residuos_e_ablacao.png` | `src/train_demanda_cidade.py` | Resíduos e ablação do Modelo 1. |
+| `ficha_the_dalles_capacidade_e_mw.png` | `src/gerar_figuras_ficha.py` | Ficha Técnica de The Dalles: demanda urbana P90 vs. capacidade e MW máximos por mês. |
+| `ficha_eldorado_sigua_vs_guaiba.png` | `src/gerar_figuras_ficha.py` | Ficha Técnica de Eldorado do Sul (cenários físicos): SIGUA saturado vs. Lago Guaíba. |
+| `backup_apresentacao/backup_tabela_the_dalles.png` | `src/gerar_figuras_ficha.py` | Tabela de backup em alta resolução da Ficha Técnica de The Dalles. |
+| `backup_apresentacao/backup_tabela_eldorado.png` | `src/gerar_figuras_ficha.py` | Tabela de backup em alta resolução dos cenários físicos de Eldorado do Sul. |
 | `clima_the_dalles_vs_eldorado.png` | Análise exploratória (sem script dedicado) | Clima de Eldorado fora do domínio de The Dalles. |
 | `painel_clima_vs_agua_por_kwh.png` | Análise exploratória (sem script dedicado) | Água por kWh contra bulbo úmido (Meta e Microsoft). |
 | `loudoun_vs_dalles_fator_sazonal.png` | Análise exploratória (sem script dedicado) | Fator sazonal em Loudoun e The Dalles. |

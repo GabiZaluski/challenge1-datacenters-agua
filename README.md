@@ -165,7 +165,9 @@ challenge1-datacenters-agua/
 │   ├── relatorio_validacao.py     # Relatório da v6
 │   ├── gerar_graficos.py          # Figuras da v6
 │   ├── executar_pipeline.py       # Pipeline da v6
-│   └── ficha_tecnica.py           # Bloco C: Ficha Técnica
+│   ├── ficha_tecnica.py           # Bloco C: Ficha Técnica
+│   └── gerar_figuras_ficha.py     # Figuras finais e prints de backup da apresentação
+├── app.py                         # Dashboard fino em Streamlit (100% offline sobre CSVs)
 ├── data/
 │   ├── raw/                       # Dados brutos
 │   └── processed/                 # Painéis limpos
@@ -177,10 +179,14 @@ challenge1-datacenters-agua/
 │   ├── ficha_the_dalles.csv
 │   ├── ficha_eldorado.csv
 │   ├── ficha_tecnica_resumo.md
-│   └── figuras/
+│   ├── apresentacao_mentores_data_centers_agua.pptx
+│   └── figuras/                   # Figuras + backup_apresentacao/
 ├── docs/
 │   ├── eldorado_dados_base.md
 │   ├── checklist_prefeituras.md
+│   ├── apresentacao.md            # Estrutura slide a slide + divisão da equipe
+│   ├── roteiro_apresentacao.md    # Roteiro de fala natural + FAQ da banca
+│   ├── relatorio_dados_e_metodologia.md  # Auditoria completa de dados e MLflow
 │   └── mentoria/
 ├── COMO_CONTRIBUIR.md
 ├── requirements.txt
@@ -201,13 +207,18 @@ python src/train.py
 python src/relatorio_validacao.py
 python src/gerar_graficos.py
 python src/ficha_tecnica.py
+python src/gerar_figuras_ficha.py
+streamlit run app.py
 ```
 
 Alternativa para o Bloco B: `python src/executar_pipeline.py` roda treino, relatório e gráficos em sequência.
 
 ---
 
-## Próximas etapas
+## Entregáveis finais da entrega (18/12/2026)
 
-1. **Apresentação e ensaio da banca (Issues #9 e #10):** slides, roteiro, prints de backup e ensaio geral.
-2. **Dashboard fino em Streamlit (Issue #8, opcional):** somente se houver tempo após a apresentação.
+- **Apresentação (deck + estrutura):** [`reports/apresentacao_mentores_data_centers_agua.pptx`](reports/apresentacao_mentores_data_centers_agua.pptx) e [`docs/apresentacao.md`](docs/apresentacao.md).
+- **Roteiro de fala + FAQ da banca:** [`docs/roteiro_apresentacao.md`](docs/roteiro_apresentacao.md).
+- **Relatório detalhado de dados, origem e MLflow:** [`docs/relatorio_dados_e_metodologia.md`](docs/relatorio_dados_e_metodologia.md).
+- **Dashboard interativo offline:** [`app.py`](app.py) (`streamlit run app.py`).
+- **Prints de backup em alta resolução:** `reports/figuras/backup_apresentacao/`.

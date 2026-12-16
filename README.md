@@ -1,6 +1,6 @@
 # Data Centers e Água — Challenge 1 (Residência em IA · Instituto Eldorado)
 
-> **Pergunta essencial:** *"Dada uma cidade qualquer, ela tem capacidade hídrica para suportar um data center do tamanho e do tipo de resfriamento previstos, sem comprometer o próprio abastecimento?"*
+> **Pergunta essencial:** *"Dada uma cidade qualquer, ela tem capacidade hídrica para suportar um data center sem comprometer o próprio abastecimento?"*
 
 **Equipe:** Alan, Antonio, Charles, Gabriel e Marla · **Entrega:** 18/12/2026  
 **Guia simples passo a passo:** [docs/GUIA_SIMPLES_DO_PROJETO.md](docs/GUIA_SIMPLES_DO_PROJETO.md) · **Tarefas:** [GitHub Issues](https://github.com/GabiZaluski/challenge1-datacenters-agua/issues)

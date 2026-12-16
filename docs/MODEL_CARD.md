@@ -41,7 +41,13 @@ Os dois modelos são combinados no **Bloco C** (`src/ficha_tecnica.py`) com a f�
 | Modelo | Dados de Treino | Dados de Validação Externa (Zero Vazamento) | Exclusões Auditadas |
 |---|---|---|---|
 | **Modelo 1** | `2.456` meses limpos de `8` cidades do Oregon (OWRD + NOAA GSOM + US Census PEP, 1994–2025). | **The Dalles (OR):** `191` meses limpos (`109` `pre_google` + `82` `com_google_subtraido`). | `520` meses anômalos salvos em `panel_cidades_auditoria_excluidas.csv`; `142` meses sem hidrômetro em The Dalles mantidos como `NaN`; `12` meses WY 2025 sinalizados (`VERIFICAR`). |
-| **Modelo 2 v6** | `1.663` meses usáveis (`1.507` Virgínia — 54 instalações + `156` The Dalles — 2 campi), clima harmonizado via Open-Meteo. | **Loudoun Water (VA):** `60` meses agregados (2019–2023), nunca vistos no treino. | `761` linhas marcadas (zeros, anos incompletos, rampas, saltos `>2×`); `19` linhas de reforma de `columbia_rd` (2025/2026) barradas; `wue_evaporative` removida (circularidade). |
+| **Modelo 2 v6** | `1.663` meses usáveis (`1.507` Virgínia — 54 instalações + `156` The Dalles — 2 campi), clima harmonizado via Open-Meteo. | **Loudoun Water (VA):** `60` meses agregados (2019–2023), nunca vistos no treino. Total usável: `1.723` de `2.484` linhas brutas. | `761` linhas marcadas (zeros, anos incompletos, rampas, saltos `>2×`); `19` linhas de reforma de `columbia_rd` (2025/2026) barradas; `wue_evaporative` removida (circularidade). |
+
+**Variáveis do Modelo 2 v6:**
+- **Alvo:** `fator_sazonal = água/dia do mês ÷ média anual da instalação` (`1,0` = média anual).
+- **Features harmonizadas (`FEATS_HARMONIZADAS`):** `temperature_mean`, `temperature_max`, `hot_days`, `precipitation_sum`, `mes_sin`, `mes_cos`.
+- **Features climáticas puras (`FEATS_CLIMA`, transferência Hemisfério Norte → Sul):** `temperature_mean`, `temp_mean_sq`, `temperature_max`, `hot_days`, `precipitation_sum`.
+- **Artefatos adicionais:** [`reports/fator_sazonal_parametros_v6.json`](../reports/fator_sazonal_parametros_v6.json) e [`reports/relatorio_validacao_v6.md`](../reports/relatorio_validacao_v6.md).
 
 ---
 
@@ -63,7 +69,10 @@ Os dois modelos são combinados no **Bloco C** (`src/ficha_tecnica.py`) com a f�
 | `dalles_campus_novo` (`GroupKFold`) | `ridge_cv` | `0,0958` | `+1,4%` | `+64,3%` |
 | `virginia_continuo_para_dalles` | `ridge_cv` | **`0,0849`** | **`+39,9%`** | **`+68,3%`** |
 | `virginia_continuo_para_loudoun` *(externo)* | `random_forest` | **`0,2726`** | **`+11,0%`** | **`+37,6%`** |
+| `combinado_continuo_para_loudoun` *(externo)* | `random_forest` | **`0,2682`** | **`+0,4%`** | **`+38,6%`** |
 | `virginia_todos_para_loudoun` *(comparativo)* | `random_forest` | `0,4883` | `+5,3%` | `-11,8%` |
+
+> **Leitura por regime:** o modelo é mais consistente no regime `continuo_moderado`. No regime `plano`, a constante `1,0` vence os modelos climáticos. No regime `verao_liga_desliga`, a amplitude sazonal é muito maior e exige modelo especialista.
 
 ---
 
@@ -83,4 +92,32 @@ Os dois modelos são combinados no **Bloco C** (`src/ficha_tecnica.py`) com a f�
 | **Distorção de inverno em The Dalles (ASR)** | Recarga artificial de aquífero eleva erro no inverno (`dez–fev`). | Avaliação principal ancorada no verão crítico (`jun–set`), que define o gargalo real. |
 | **Transferência Hemisfério Norte → Sul** | `mes_sin`/`mes_cos` do Norte invertem estações no Sul; per capita dos EUA difere do Brasil. | Versão **puramente climática** no Modelo 2 v6; em Eldorado do Sul, uso exclusivo de **cenários físicos** rotulados. |
 | **Subdimensionamento por média anual** | Média anual mascara picos de verão e pode levar à falta de água. | Adoção de **margem conservadora P90** e análise obrigatória pelo **mês crítico**. |
+| **Poucos pontos no P90 (The Dalles)** | 8–9 observações por mês fazem o P90 ficar próximo do máximo observado. | Tratar o P90 explicitamente como **cenário conservador**, não como estimativa pontual precisa. |
+| **Autocorrelação intra-instalação** | Meses da mesma instalação não são estatisticamente independentes. | Validação com `GroupKFold` por `site_id` e holdout externo completo em Loudoun Water. |
 | **Confusão entre manancial e ETA** | Aprovar projeto por haver água no rio quando a ETA está saturada. | Separação obrigatória entre capacidade da rede/ETA (ex.: SIGUA `141,9%`) e vazão outorgável do manancial (Lago Guaíba). |
+
+---
+
+## 7. Condições de Uso
+
+- Utilizar o modelo para **triagem técnica e comparação de cenários**, nunca como decisão isolada de licenciamento ou outorga.
+- Declarar explicitamente `MW`, `WUE`, regime operacional e capacidade local do sistema (outorga, ETA, rede e reservação).
+- Apresentar resultados sempre em **faixa de cenários**, nunca como número único.
+- Revisar a calibração quando houver nova série mensal medida, mudança de tecnologia de resfriamento ou atualização de outorga.
+- Manter a rastreabilidade por versão (`v4` → `v5` → `v6`) e pelos relatórios de validação.
+
+---
+
+## 8. Reprodutibilidade
+
+```bash
+python src/etl.py
+python src/train_demanda_cidade.py
+python src/preparar_modelo2.py
+python src/train.py
+python src/relatorio_validacao.py
+python src/gerar_graficos.py
+python src/ficha_tecnica.py
+```
+
+Relatórios principais: [`reports/relatorio_modelo1_cidades.md`](../reports/relatorio_modelo1_cidades.md), [`reports/relatorio_validacao_v6.md`](../reports/relatorio_validacao_v6.md), [`reports/ficha_tecnica_resumo.md`](../reports/ficha_tecnica_resumo.md) e [`reports/data_profile_dc.md`](../reports/data_profile_dc.md).
